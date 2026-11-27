@@ -5,7 +5,7 @@
 - Date: 2026-11-24
 - Source: approved requirements baseline `docs/product/05-requirements-baseline.md`, decisions DEC-012 through DEC-079
 - Approved by the user on 2026-11-24. See DEC-080. The requirements baseline approval and the PRD quality audit did not approve this document.
-- This PRD does not supersede `docs/product/04-prd.md` or DEC-001 through DEC-011.
+- Section 2A was approved by the user on 2026-11-26. See DEC-084. That approval retires `docs/product/04-prd.md` as the desktop requirement. It does not authorize technical design, deletion of application code, or implementation. No PRD quality audit reviewed section 2A.
 
 ## 1. Purpose
 
@@ -29,18 +29,32 @@ The first delivery is the MVP. The user reaches it through a browser. The server
 
 No web framework, server framework, or desktop shell is selected. (DEC-013, DEC-016, DEC-018, DEC-022)
 
-### After the first delivery and before desktop
+### After the first website delivery
 
-These rules are confirmed. They are not first-delivery behavior.
+These rules are confirmed. They are not first-delivery behavior, and they are not part of the desktop app in section 2A.
 
 - Search by username or nickname.
 - Open a personal calendar page and another person's public Calendar.
 - Create and revoke sharing links.
 - Create teams, invite by username, and use the confirmed team Calendar rules.
 
-### Last delivery
+### Desktop delivery
 
-A desktop app connects to the same server and uses the same identity, rules, and data. It adds no separate product rules. (DEC-013)
+The desktop app matches the current website first delivery. The rule is section 2A. (DEC-083, DEC-084)
+
+## 2A. Desktop revision — APPROVED
+
+- Status: APPROVED by the user on 2026-11-26. See DEC-084.
+- Source: DEC-083, confirmed 2026-11-26.
+- This approval does not authorize deleting application code, technical design, or implementation.
+
+The desktop team busy/free product is retired. `docs/product/04-prd.md` stays the historical record of that product.
+
+The desktop app matches the current website first delivery. It has the same functions and the same pages. It includes registration, email verification, login, password recovery, one personal Calendar, Events, public or private visibility, daily, weekly, and monthly repetition, conflict warnings, the calendar timezone, and account deletion. It adds no business rule the website does not already have.
+
+Search, another person's Calendar, sharing links, and teams stay after the first website delivery. They are not part of this desktop app. DEC-021 stays confirmed for that later delivery.
+
+The same account sees the same Calendar and Events through the website and the desktop app. AC-L13 remains the data rule. The desktop app does not wait until search and teams exist.
 
 ### Not in any confirmed delivery
 
@@ -49,7 +63,7 @@ A desktop app connects to the same server and uses the same identity, rules, and
 - How many personal Calendars one user may own beyond the personal calendar page. (DEC-014)
 - A session length. (DEC-038)
 - A separate action that stops future repeats while keeping series history. The confirmed exit is to delete the series, or to delete the Event and create another kind. (DEC-035)
-- The old desktop product's team, busy/free board, and email roster. Those remain in `docs/product/04-prd.md`.
+- The old desktop product's team, busy/free board, and email roster. DEC-083 retires that product. Its historical text remains in `docs/product/04-prd.md`.
 
 ## 3. Actors
 
@@ -256,7 +270,7 @@ The AC-P criteria apply to the first delivery. The AC-L criteria apply only to t
 | AC-L10 | BR-L6, DEC-044, DEC-060 | Given a team, when the administrator invites an existing member or invites the same pending person again, then no new invitation is created and the existing membership or pending invitation remains. A different logged-in user cannot accept or decline it. The invited account can decline, and cannot accept after the invitation has ended. The administrator sees the pending row. A current member sees the member list and does not see pending invitations. |
 | AC-L11 | BR-L4, BR-L7, BR-L8 | Given one Calendar with two sharing links, when one link is revoked, then the Calendar, its Events, and the other link remain. A former member sees, modifies, and deletes only that member's retained Events, cannot open the rest of the team Calendar, cannot see another person's Events, cannot create a team Event, and cannot invite, remove, dissolve, or manage sharing links. An ended team Event stays on the team Calendar until dissolution and remains in its creator's conflict comparison. Creating a team, accepting, leaving, or removal that stops halfway leaves the prior state. |
 | AC-L12 | BR-L1, BR-L2, BR-L3 | Given a nickname stored from ` Sam `, when a logged-in user searches `Sam`, then that account is returned. A search for ` Sam ` returns no user. A username search for text that equals only another person's nickname returns no user. A logged-out person who opens a deleted account's old personal-calendar link sees no Calendar and no Event. A public Event with an empty location shows that field empty, and the viewer's timezone label is shown while the stored instant is unchanged. |
-| AC-L13 | DEC-013 | Given an Event saved in the browser, when the same account uses the desktop app, then that account sees the same Calendar and Event. |
+| AC-L13 | DEC-013, DEC-083, DEC-084 | Given an Event saved in the browser, when the same account uses the desktop app, then that account sees the same Calendar and Event. |
 
 ## 9. Traceability
 
@@ -273,7 +287,7 @@ The AC-P criteria apply to the first delivery. The AC-L criteria apply only to t
 | Search and public Calendar | BR-L1, BR-L2, BR-L3 | AC-L01, AC-L02, AC-L03, AC-L12 |
 | Sharing links | BR-L4 | AC-L04, AC-L11 |
 | Teams | BR-L5, BR-L6, BR-L7, BR-L8 | AC-L05, AC-L06, AC-L07, AC-L08, AC-L09, AC-L10, AC-L11 |
-| Desktop | DEC-013 | AC-L13 |
+| Desktop | DEC-083, DEC-084 | AC-L13 |
 
 ## 10. Open questions
 
@@ -294,4 +308,4 @@ A named save, deletion, recovery, team transition, or account deletion that does
 
 ## 12. Approval
 
-This PRD version 0.1 is APPROVED. The user approved it on 2026-11-24. See DEC-080. The requirements baseline approval and the PRD quality audit did not approve it. This approval does not authorize technical design or implementation.
+This PRD version 0.1 is APPROVED. The user approved it on 2026-11-24. See DEC-080. The requirements baseline approval and the PRD quality audit did not approve it. Section 2A is APPROVED. The user approved it on 2026-11-26. See DEC-084. No PRD quality audit reviewed section 2A. Neither approval authorizes technical design or implementation.

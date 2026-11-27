@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Time Desktop — Gate 1 DS-01 directions</title>
+  <style>
+    :root {
+      /* Provisional preview chrome only — not design tokens */
+      --ink: #1a1d24;
+      --muted: #5c6575;
+      --bg: #f0f2f5;
+      --line: #d5dae3;
+      --ok: #1f5c45;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 24px 48px;
+      font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    main { max-width: 40rem; margin: 0 auto; }
+    h1 { font-size: 1.35rem; font-weight: 650; margin: 0 0 0.5rem; }
+    h2 { font-size: 1rem; font-weight: 650; margin: 1.75rem 0 0.5rem; }
+    p, li { color: var(--muted); }
+    p.lead { color: var(--ink); }
+    a { color: var(--ink); }
+    ul { padding-left: 1.2rem; }
+    .selected { color: var(--ok); font-weight: 600; }
+    .note {
+      margin-top: 1.5rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.92rem;
+    }
+    .status { font-size: 0.85rem; letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="status">Gates 1–2 APPROVED (DEC-089 / DEC-090) · Stages 6–7 recorded</p>
+    <h1>Personal Time Desktop — DS-01 visual directions</h1>
+    <p class="lead">
+      Shell-only package. Primary working screen is
+      <strong>DS-01</strong> (first-load failure: the website could not be opened).
+      <span class="selected">Authority: Direction B — Soft Signal.</span>
+      Tokens approved DEC-090. No product title invented (Q-03 open).
+      Stage 6: <code>13-visual-validation.md</code> · Stage 7: <code>08-design-review.md</code>.
+    </p>
+
+    <h2>Openable directions</h2>
+    <ul>
+      <li><a href="direction-a-ds01.html">Direction A — Quiet Blank</a> — not selected (historical).</li>
+      <li><a href="direction-b-ds01.html">Direction B — Soft Signal</a> — <span class="selected">Gate 1 authority (DEC-089); tokens DEC-090</span>.</li>
+    </ul>
+
+    <h2>Approved specimens</h2>
+    <ul>
+      <li><a href="ds01-hifi.html">Stage 5 DS-01 hi-fi</a> — token-aligned Soft Signal painting.</li>
+      <li><a href="gate2-component-gallery.html">Gate 2 component gallery</a> — approved Soft Signal baseline (DEC-090).</li>
+    </ul>
+
+    <div class="note">
+      <p><strong>Deviation (DEC-087):</strong> Entry/form screens and navigation shell for product pages are inherited from the website package (<code>docs/ui-ux/personal-time/</code>). This package does not rebuild S-01–S-09.</p>
+      <p>DS-02 and DS-03 are behavior-only. TD uses one failure presentation for denied or failed first load.</p>
+      <p>Brief: <code>docs/ui-ux/personal-time-desktop/09-visual-references.md</code>. Tokens: <code>10-design-tokens.md</code>.</p>
+    </div>
+  </main>
+</body>
+</html>

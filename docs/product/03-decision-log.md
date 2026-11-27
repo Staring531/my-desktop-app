@@ -19,7 +19,7 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 
 | ID | Topic | Status | Related area | Notes |
 |---|---|---|---|---|
-| DEC-001 | Version 1 manages schedule events for a small team | CONFIRMED | Product | Not activity registration or incident management |
+| DEC-001 | Version 1 manages schedule events for a small team | CONFIRMED | Product | Desktop product retired by DEC-083 |
 | DEC-002 | First job is viewing busy/free from each member's own events | CONFIRMED | Job | Full event content is visible for team-visible events |
 | DEC-003 | Visibility, edit rights, and required save fields | CONFIRMED | Events | Creator owns edit; visibility must be chosen |
 | DEC-004 | One roster, one maintainer, and succession | CONFIRMED | Membership | Role cannot be vacant while members remain |
@@ -31,7 +31,7 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 | DEC-010 | Accepted baseline is the PRD source | CONFIRMED | Baseline | PRD remains READY FOR USER REVIEW |
 | DEC-011 | User approves PRD version 0.1 draft | CONFIRMED | Approval | PRD status is APPROVED |
 | DEC-012 | Personal time management for individual consumers | CONFIRMED | Product | Does not supersede DEC-001 |
-| DEC-013 | Delivery order for the new product direction | CONFIRMED | Scope | Desktop follows discovery and teams |
+| DEC-013 | Delivery order for the new product direction | CONFIRMED | Scope | Desktop-last order replaced by DEC-083 |
 | DEC-014 | Calendar and Event are different objects | CONFIRMED | Model | Schedule is not the name of either |
 | DEC-015 | Username, nickname, and email login | CONFIRMED | Identity | Email stays private |
 | DEC-016 | Phase 1 personal calendar audience | CONFIRMED | Visibility | Other users cannot open it yet |
@@ -101,6 +101,16 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 | DEC-080 | Personal time PRD approved | CONFIRMED | Approval | `06-prd-personal-time.md` version 0.1 |
 | DEC-081 | A proof that cannot be sent | CONFIRMED | Identity | Registration or recovery start is not stored |
 | DEC-082 | Who sees a failed send | CONFIRMED | Identity | Every attempt while mail cannot be sent |
+| DEC-083 | Desktop matches the current personal-time website | CONFIRMED | Scope | Team busy/free desktop is retired |
+| DEC-084 | User approves the desktop PRD revision | CONFIRMED | Approval | Section 2A of the personal-time PRD |
+| DEC-085 | User approves the personal-time desktop technical design | CONFIRMED | Approval | TD-PT-4 package |
+| DEC-086 | User confirms the personal-time desktop implementation plan | CONFIRMED | Approval | PTD-001 through PTD-010 |
+| DEC-087 | Desktop UI/UX Stage 0 and page-reuse deviation | CONFIRMED | UI/UX | Shell-only; S-01–S-09 inherited |
+| DEC-088 | Desktop UI/UX Stage 1 structural baseline | CONFIRMED | UI/UX | DS-01 / DS-02 / DS-03; pages inherited |
+| DEC-089 | Desktop UI/UX Gate 1 Soft Signal | CONFIRMED | UI/UX | Brief + Direction B DS-01 |
+| DEC-090 | Desktop UI/UX Gate 2 Soft Signal tokens | CONFIRMED | UI/UX | Tokens, state matrix, PTD-C01–C03 |
+| DEC-091 | Desktop UI/UX Stage 8 readiness + PTD-005 delta | CONFIRMED | UI/UX | Soft Signal shell; plan presentation |
+| DEC-092 | Desktop coding authorization PTD-001–010 | CONFIRMED | Implementation | Personal-time Electron shell |
 
 ## DEC-001 — Version 1 manages schedule events for a small team
 
@@ -118,8 +128,8 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 - **Final business rule:** Version 1 manages schedule events for one small team. Activity registration and incident management are outside this version.
 - **Rationale:** User selected those options.
 - **Consequences / scope impact:** Shared-meeting booking and shift assignment were not selected as the first job.
-- **Related decisions:** DEC-002, DEC-010
-- **Change history:** None.
+- **Related decisions:** DEC-002, DEC-010, DEC-083
+- **Change history:** DEC-083 retires this decision as the desktop product. The 2026-11-19 rule remains the historical record.
 
 ## DEC-002 — First job is viewing busy/free from each member's own events
 
@@ -295,7 +305,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user explicitly confirmed this positioning for the new discovery.
 - **Consequences / scope impact:** DEC-001 and DEC-002 remain the history of the earlier small-team busy/free product. They are not the requirements of this direction.
 - **Related decisions:** DEC-013, DEC-001, DEC-002
-- **Change history:** None. This record does not mark DEC-001 or DEC-002 superseded.
+- **Change history:** DEC-083 retires the desktop team busy/free product. This record's separation of the two directions remains the history before that retirement.
 
 ## DEC-013 — Delivery order for the new product direction
 
@@ -313,7 +323,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected A.
 - **Consequences / scope impact:** The user had earlier called the desktop app the second phase. Under this choice, search and teams sit between the first browser-server delivery and the desktop app. Team rules in DEC-021 are confirmed and are not part of the first delivery.
 - **Related decisions:** DEC-012, DEC-016, DEC-021
-- **Change history:** None.
+- **Change history:** DEC-083 replaces the rule that the desktop app is last and comes after search and teams. Search, sharing, and teams stay after the first website delivery.
 
 ## DEC-014 — Calendar and Event are different objects
 
@@ -1560,6 +1570,184 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected B.
 - **Consequences / scope impact:** This decision narrows the outage sentence of DEC-081. It does not rewrite `docs/product/06-prd-personal-time.md`. It does not change DEC-012 through DEC-080, and it does not authorize application code.
 - **Related decisions:** DEC-051, DEC-075, DEC-077, DEC-081
+- **Change history:** None.
+
+## DEC-083 — Desktop matches the current personal-time website
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** Desktop product scope
+- **Context / question:** Whether the desktop team busy/free product is retired, and which personal-time behavior replaces it.
+- **Options considered:**
+  - A. The desktop app matches the website's current first delivery only: the same functions and the same pages. Search, sharing, and teams stay after that website delivery and are not in this desktop app.
+  - B. The desktop app also includes search, sharing, and teams now, ahead of those pages on the website.
+- **Assistant recommendation:** A.
+- **User's choice:** A. The desktop team busy/free product is retired in full. The desktop app equals the website's current version. Its functions and pages are the same.
+- **Final business rule:** The desktop team busy/free product is retired. The desktop app provides the personal-time behavior that the current website already provides, and it shows the same pages. That behavior is registration, email verification, login, password recovery, one personal Calendar, Events, public or private visibility, daily, weekly, and monthly repetition, conflict warnings, the calendar timezone, and account deletion. The local team roster is not product data. Search, another person's Calendar, sharing links, and teams remain after the first website delivery. They are not part of this desktop app. DEC-021 remains confirmed for that later website delivery.
+- **Rationale:** The user confirmed the retirement on 2026-11-26 and then confirmed that the desktop equals the website's current version, with the same functions and the same pages.
+- **Consequences / scope impact:** This decision retires DEC-001 as the desktop product and replaces the DEC-013 rule that the desktop app is last and comes after search and teams. It does not cancel DEC-021. It does not authorize deletion of application code or implementation of the desktop app.
+- **Related decisions:** DEC-001, DEC-012, DEC-013, DEC-021, DEC-080, DEC-084
+- **Change history:** DEC-084 approves section 2A of `docs/product/06-prd-personal-time.md` as the PRD text of this rule. The two PRD files were still unchanged when this decision was confirmed.
+
+## DEC-084 — User approves the desktop PRD revision
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** PRD approval
+- **Context / question:** Whether the user approves section 2A of `docs/product/06-prd-personal-time.md` after its status was READY FOR USER REVIEW.
+- **Options considered:**
+  - Approve section 2A.
+  - Leave it READY FOR USER REVIEW.
+  - Change the revision before approval.
+- **Assistant recommendation:** None. Approval was the user's explicit instruction.
+- **User's choice:** Approve section 2A.
+- **Final business rule:** Section 2A of `docs/product/06-prd-personal-time.md` has status APPROVED as of 2026-11-26. The desktop requirement is that section. `docs/product/04-prd.md` remains the historical text of the retired team busy/free product. Version 0.1 of the personal-time PRD remains approved for the rules DEC-080 already covered. This approval does not authorize technical design, deletion of application code, or implementation.
+- **Rationale:** The user explicitly approved section 2A.
+- **Consequences / scope impact:** The desktop app is in the approved personal-time scope and matches the current website first delivery. Search, sharing, and teams stay outside that desktop app. No PRD quality audit reviewed section 2A.
+- **Related decisions:** DEC-080, DEC-083
+- **Change history:** None.
+
+## DEC-085 — User approves the personal-time desktop technical design
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** Technical Design approval
+- **Context / question:** Whether the user approves the complete personal-time desktop technical design package under `docs/technical/personal-time/desktop/`.
+- **Options considered:**
+  - Approve the complete design.
+  - Leave it READY FOR USER REVIEW.
+  - Change the design before approval.
+- **Assistant recommendation:** None. Approval was the user's explicit instruction.
+- **User's choice:** Approve the complete design.
+- **Final business rule:** The personal-time desktop technical design (`docs/technical/personal-time/desktop/00` through `09`, `technical-decisions/log.md`, and the addressed review findings TDR-DESK-001, TDR-DESK-002, and TDR-DESK-101 through TDR-DESK-106) has status APPROVED as of 2026-11-26. TD-PT-4 remains confirmed. This approval does not authorize application code, deletion of the retired team path, deployment, or a production host.
+- **Rationale:** The user explicitly approved the design.
+- **Consequences / scope impact:** Implementation planning for the desktop delivery may begin. Coding still requires a separate authorization after the implementation plan and any required UI/UX readiness.
+- **Related decisions:** DEC-083, DEC-084, TD-PT-4
+- **Change history:** None.
+
+## DEC-086 — User confirms the personal-time desktop implementation plan
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** Implementation Plan confirmation
+- **Context / question:** Whether the user confirms `docs/technical/personal-time/desktop/10-implementation-plan.md` (PTD-001 through PTD-010).
+- **Options considered:**
+  - Confirm the plan as written.
+  - Revise the plan before confirmation.
+  - Leave it READY FOR USER REVIEW.
+- **Assistant recommendation:** None. Confirmation was the user's explicit instruction.
+- **User's choice:** Confirm the plan as written.
+- **Final business rule:** The personal-time desktop implementation plan has status APPROVED as of 2026-11-26. PTD-001 through PTD-010, their dependencies, milestones, open items, risks, and deferred work are the sequencing baseline. This confirmation does not authorize application code, deletion of the retired team path in the repository until coding authorization, deployment, or a production host.
+- **Rationale:** The user explicitly accepted the plan together with Stage 0 readiness and the shell-only UI/UX deviation.
+- **Consequences / scope impact:** UI/UX Design for shell-new surfaces may continue. Coding still requires separate authorization after UI/UX readiness.
+- **Related decisions:** DEC-083, DEC-084, DEC-085
+- **Change history:** None.
+
+## DEC-087 — Desktop UI/UX Stage 0 and page-reuse deviation
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Stage 0 acceptance and workflow deviation
+- **Context / question:** Whether the user accepts `docs/ui-ux/personal-time-desktop/00-readiness-report.md` and the proposed deviation that reuses website page visual authority and limits remaining desktop UI/UX stages to shell-new surfaces (primarily DS-01).
+- **Options considered:**
+  - Accept Stage 0 and the deviation.
+  - Accept Stage 0 and reject the deviation (full desktop System-First for pages).
+  - Correct the readiness analysis first.
+- **Assistant recommendation:** Accept Stage 0 and the deviation, because TD-PT-4 and DEC-083 require loading the website pages.
+- **User's choice:** Accept Stage 0 and the deviation.
+- **Final business rule:** Stage 0 readiness for personal-time desktop is accepted. Pages S-01–S-09 keep `docs/ui-ux/personal-time/` and the running website as visual authority. Remaining UI/UX Stages 1–8 in `docs/ui-ux/personal-time-desktop/` cover shell-new surfaces only, primarily DS-01 (first-load failure), plus documentation of DS-02 and DS-03. This is a recorded deviation from a full desktop Gate 1 page-set redesign of S-01–S-09. It does not authorize coding.
+- **Rationale:** The user explicitly accepted items 1 and 2 of the Stage 0 stop decisions on 2026-11-26.
+- **Consequences / scope impact:** Stage 1 structural baseline may proceed for shell surfaces. Website pages are not redesigned in this package.
+- **Related decisions:** DEC-083, DEC-084, DEC-085, DEC-086
+- **Change history:** None.
+
+## DEC-088 — Desktop UI/UX Stage 1 structural baseline
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Stage 1 acceptance
+- **Context / question:** Whether the user accepts the Stage 1 structural baseline in `docs/ui-ux/personal-time-desktop/01-information-architecture.md`, `02-user-flows.md`, and `03-screen-inventory.md`.
+- **Options considered:**
+  - Accept the structural baseline as written.
+  - Revise DS-01 / DS-02 / DS-03 or page-reuse treatment first.
+  - Leave it READY FOR USER REVIEW.
+- **Assistant recommendation:** Accept as written under DEC-087 (shell-only; pages inherited).
+- **User's choice:** Accept the Stage 1 structural baseline.
+- **Final business rule:** The Stage 1 structural baseline for personal-time desktop is APPROVED as of 2026-11-26. DS-01 is the only new user-visible shell surface. DS-02 and DS-03 are behavior-only. S-01–S-09 remain inherited from the website package. This acceptance does not approve visual direction, tokens, wireframes, or application code.
+- **Rationale:** The user explicitly accepted Stage 1 on 2026-11-26 (“继续，接受”).
+- **Consequences / scope impact:** Stage 2 visual brief and DS-01 Gate 1 directions may proceed. Coding remains NOT AUTHORIZED.
+- **Related decisions:** DEC-083, DEC-084, DEC-085, DEC-086, DEC-087
+- **Change history:** None.
+
+## DEC-089 — Desktop UI/UX Gate 1 Soft Signal
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Gate 1 — visual brief and direction
+- **Context / question:** Whether the user confirms the visual brief in `docs/ui-ux/personal-time-desktop/09-visual-references.md` section 2 and which DS-01 openable direction becomes visual authority.
+- **Options considered:**
+  - Confirm the brief and select Direction A — Quiet Blank.
+  - Confirm the brief and select Direction B — Soft Signal.
+  - Revise the brief or directions before approval.
+- **Assistant recommendation:** None. The choice was the user's explicit instruction.
+- **User's choice:** Confirm the visual brief; select Direction B — Soft Signal (`previews/direction-b-ds01.html`).
+- **Final business rule:** The personal-time-desktop visual brief is confirmed. Direction B Soft Signal is the Gate 1 visual authority for shell-new surfaces (primarily DS-01). Direction A Quiet Blank is not selected. Sample preview colors are not Design Tokens until Stage 3 Gate 2 approval. S-01–S-09 remain website authority (DEC-087). This does not authorize tokens as approved, coding, or deployment.
+- **Rationale:** The user explicitly accepted the brief and chose Gate 1 Direction B on 2026-11-26.
+- **Consequences / scope impact:** Stage 3 may extract Soft Signal tokens and shell components for Gate 2 review.
+- **Related decisions:** DEC-083, DEC-087, DEC-088
+- **Change history:** None.
+
+## DEC-090 — Desktop UI/UX Gate 2 Soft Signal tokens
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Gate 2 — tokens, state matrix, and core components
+- **Context / question:** Whether the user approves the Soft Signal token baseline (`tokens/design-tokens.json`, `10-design-tokens.md`), the state matrix, and shell components PTD-C01–PTD-C03.
+- **Options considered:**
+  - Approve all three Gate 2 items.
+  - Revise tokens, state matrix, or components before approval.
+  - Leave Gate 2 READY FOR USER REVIEW.
+- **Assistant recommendation:** None. Confirmation was the user's explicit instruction.
+- **User's choice:** Confirm Gate 2 (token baseline, state matrix, PTD-C01–PTD-C03).
+- **Final business rule:** The personal-time-desktop Soft Signal design-token baseline, state matrix (shell failure shown; listed form/control states N/A for DS-01), and components PTD-C01–PTD-C03 are APPROVED as of 2026-11-26. `tokenBaselineApproved` is true. Website page tokens and PT-C01–PT-C10 remain separate authority. This does not authorize application code, deployment, or a production host.
+- **Rationale:** The user explicitly confirmed Gate 2 on 2026-11-26.
+- **Consequences / scope impact:** Stages 4–5 may produce DS-01 wireframes, page specs, high-fidelity painting, and interaction specs using the approved tokens and components.
+- **Related decisions:** DEC-087, DEC-088, DEC-089
+- **Change history:** None.
+
+## DEC-091 — Desktop UI/UX Stage 8 readiness and PTD-005 presentation delta
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-27
+- **Topic:** UI/UX Stage 8 approval and Implementation Plan presentation delta
+- **Context / question:** Whether the user approves `docs/ui-ux/personal-time-desktop/14-implementation-readiness.md` and the proposed Soft Signal presentation delta for PTD-005.
+- **Options considered:**
+  - Approve Stage 8 readiness and the PTD-005 presentation delta.
+  - Approve Stage 8 only and reject or revise the plan delta.
+  - Leave Stage 8 READY FOR USER REVIEW.
+- **Assistant recommendation:** None. Approval was the user's explicit instruction.
+- **User's choice:** Approve Stage 8 Implementation Readiness and approve the PTD-005 Soft Signal presentation delta.
+- **Final business rule:** Stage 8 for personal-time-desktop is APPROVED as of 2026-11-27. The Soft Signal package (DEC-087–DEC-090, Stages 0–7) is the implementation-readiness baseline for shell-new surfaces. The PTD-005 presentation delta is approved: first-load shell failure follows Soft Signal specs and `tokens/design-tokens.json`, mapped to plain CSS custom properties on the Electron shell failure surface, without Agenda/violet shell branding and without changing TD wording. Applying that delta to `docs/technical/personal-time/desktop/10-implementation-plan.md` is authorized. This does not authorize application code, deployment, or a production host.
+- **Rationale:** The user explicitly approved both Stage 8 readiness and the PTD-005 presentation delta on 2026-11-27.
+- **Consequences / scope impact:** Stage 9 handoff may proceed. Coding still requires separate explicit authorization.
+- **Related decisions:** DEC-086, DEC-087, DEC-089, DEC-090
+- **Change history:** None.
+
+## DEC-092 — Desktop coding authorization PTD-001–010
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-27
+- **Topic:** Implementation authorization
+- **Context / question:** Whether the user authorizes application code for the personal-time desktop delivery (PTD-001 through PTD-010), including Soft Signal shell failure presentation under PTD-005.
+- **Options considered:**
+  - Authorize coding for PTD-001–PTD-010.
+  - Defer coding.
+- **Assistant recommendation:** None. Authorization was the user's explicit instruction (“授权”).
+- **User's choice:** Authorize coding for the personal-time desktop shell delivery.
+- **Final business rule:** Application code changes for `apps/desktop` implementing PTD-001 through PTD-010 are authorized as of 2026-11-27. Soft Signal presentation for first-load failure follows DEC-091. This does not authorize deployment, a production host, a mail provider, or website redesign beyond loading the existing website.
+- **Rationale:** The user explicitly authorized coding after Stage 9 handoff.
+- **Consequences / scope impact:** Implementation of the approved desktop shell may proceed on a focused branch.
+- **Related decisions:** DEC-085, DEC-086, DEC-091
 - **Change history:** None.
 
 ## Recording rules

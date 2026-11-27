@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gate 2 — Soft Signal component gallery (APPROVED DEC-090)</title>
+  <style>
+    /*
+      Soft Signal baseline specimen — APPROVED Gate 2 (DEC-090).
+      Values mirror docs/ui-ux/personal-time-desktop/tokens/design-tokens.json.
+      tokenBaselineApproved = true. Not application code. Coding not authorized.
+    */
+    :root {
+      --color-canvas-top: #e8eef4;
+      --color-canvas-bottom: #f5f6f8;
+      --color-panel: rgba(255, 255, 255, 0.88);
+      --color-ink: #151a22;
+      --color-support: #5a6573;
+      --color-border: #c9d2dc;
+      --color-accent-mark: #3d5a73;
+      --color-meta: #7a8491;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --size-statement: 1.35rem;
+      --size-support: 0.95rem;
+      --line-statement: 1.35;
+      --line-support: 1.5;
+      --weight-statement: 650;
+      --weight-body: 400;
+      --tracking-statement: -0.02em;
+      --space-window-block: 40px;
+      --space-window-inline: 24px;
+      --space-panel-top: 32px;
+      --space-panel-inline: 28px;
+      --space-panel-bottom: 30px;
+      --space-mark-gap: 18px;
+      --space-support-gap: 11px;
+      --size-panel-max: 26rem;
+      --size-mark-w: 28px;
+      --size-mark-h: 3px;
+      --radius-panel: 10px;
+      --radius-mark: 2px;
+      --elevation-panel: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+      --motion: 0ms;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--color-ink);
+      background: #eef0f3;
+    }
+    .doc {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    .banner {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--color-meta);
+      border: 1px solid var(--color-border);
+      background: #fff;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 1.25rem;
+    }
+    .banner strong { color: var(--color-ink); }
+    h1 { font-size: 1.25rem; margin: 0 0 0.35rem; font-weight: 650; }
+    h2 { font-size: 1rem; margin: 1.75rem 0 0.5rem; font-weight: 650; }
+    p.lead { margin: 0 0 1rem; color: var(--color-support); font-size: 0.95rem; }
+    a { color: var(--color-ink); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: #fff;
+      border: 1px solid var(--color-border);
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e7ee;
+      vertical-align: top;
+    }
+    th { background: #f7f9fb; font-weight: 600; }
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.12);
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+    .stage {
+      margin-top: 1rem;
+      border: 1px dashed var(--color-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .stage-label {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-meta);
+      padding: 8px 12px;
+      background: #f7f9fb;
+      border-bottom: 1px solid var(--color-border);
+    }
+    /* PTD-C01 + PTD-C02 + PTD-C03 specimen */
+    .ptd-c01 {
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-window-block) var(--space-window-inline);
+      background:
+        radial-gradient(120% 80% at 50% 0%, var(--color-canvas-top), var(--color-canvas-bottom) 55%);
+      transition: none;
+      transition-duration: var(--motion);
+    }
+    .ptd-c02 {
+      width: min(100%, var(--size-panel-max));
+      padding: var(--space-panel-top) var(--space-panel-inline) var(--space-panel-bottom);
+      background: var(--color-panel);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--elevation-panel);
+    }
+    .ptd-c03 {
+      width: var(--size-mark-w);
+      height: var(--size-mark-h);
+      border-radius: var(--radius-mark);
+      background: var(--color-accent-mark);
+      margin-bottom: var(--space-mark-gap);
+    }
+    .ptd-c02 .statement {
+      margin: 0;
+      font-size: var(--size-statement);
+      line-height: var(--line-statement);
+      font-weight: var(--weight-statement);
+      letter-spacing: var(--tracking-statement);
+      color: var(--color-ink);
+    }
+    .ptd-c02 .support {
+      margin: var(--space-support-gap) 0 0;
+      font-size: var(--size-support);
+      line-height: var(--line-support);
+      font-weight: var(--weight-body);
+      color: var(--color-support);
+    }
+    .na {
+      color: var(--color-meta);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc">
+    <p class="banner">
+      <strong>APPROVED baseline (Gate 2, DEC-090).</strong>
+      visualDirection: soft-signal · tokenBaselineApproved: true · Gate 1 Soft Signal (DEC-089).
+      No danger/hover/focus control chrome invented for DS-01. Coding not authorized.
+      <a href="index.html">Directions index</a> ·
+      <a href="direction-b-ds01.html">Gate 1 DS-01</a> ·
+      <a href="ds01-hifi.html">Stage 5 hi-fi</a>
+    </p>
+
+    <h1>Gate 2 component gallery — Soft Signal shell</h1>
+    <p class="lead">
+      Shell-minimal specimen for PTD-C01 / PTD-C02 / PTD-C03. Values are the APPROVED Soft Signal extraction from Direction B (DEC-090).
+      Website PT-C01–PT-C10 are not redefined here.
+    </p>
+
+    <h2>Color primitives (approved)</h2>
+    <table>
+      <thead><tr><th>Token</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:#e8eef4"></span>canvas-top</td><td>#e8eef4</td></tr>
+        <tr><td><span class="swatch" style="background:#f5f6f8"></span>canvas-bottom</td><td>#f5f6f8</td></tr>
+        <tr><td><span class="swatch" style="background:#ffffff"></span>panel (approx.)</td><td>rgba(255,255,255,0.88)</td></tr>
+        <tr><td><span class="swatch" style="background:#151a22"></span>ink / failure-statement</td><td>#151a22</td></tr>
+        <tr><td><span class="swatch" style="background:#5a6573"></span>support</td><td>#5a6573</td></tr>
+        <tr><td><span class="swatch" style="background:#c9d2dc"></span>border</td><td>#c9d2dc</td></tr>
+        <tr><td><span class="swatch" style="background:#3d5a73"></span>accent-line</td><td>#3d5a73</td></tr>
+      </tbody>
+    </table>
+
+    <h2>State matrix (summary)</h2>
+    <table>
+      <thead><tr><th>State</th><th>DS-01</th></tr></thead>
+      <tbody>
+        <tr><td>Default / shell failure</td><td>Shown — Soft Signal surface below</td></tr>
+        <tr><td>Success, pending chrome, empty, warning, danger hue, disabled, hover, focus-visible, selected</td><td class="na">N/A for this surface (see 10-design-tokens.md §7)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>PTD-C01 + PTD-C02 + PTD-C03</h2>
+    <div class="stage">
+      <div class="stage-label">Live specimen · motion 0ms · approved tokens DEC-090</div>
+      <div class="ptd-c01" role="main" aria-label="Shell failure">
+        <div class="ptd-c02">
+          <div class="ptd-c03" aria-hidden="true"></div>
+          <h1 class="statement">The website could not be opened.</h1>
+          <p class="support">No calendar or event data was loaded. This is a shell message, not a website form result.</p>
+        </div>
+      </div>
+    </div>
+
+    <h2>Elevation / motion</h2>
+    <p class="lead">
+      Elevation: inset panel highlight only. Motion: none (0ms); reduced-motion identical by omission.
+      Layering: canvas 0 → panel 1 → content 2.
+    </p>
+  </div>
+</body>
+</html>

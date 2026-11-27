@@ -1,10 +1,11 @@
 # PRD: Event Management Desktop App
 
-- Status: APPROVED
+- Status: APPROVED as the historical desktop product. DEC-083 retires it as the requirement for the desktop app.
 - Version: 0.1 draft
 - Date: 2026-11-19
 - Source: confirmed decisions DEC-001 through DEC-010
 - Approved by the user on 2026-11-19. See DEC-011. A requirements review and a PRD audit did not approve this document.
+- The body below remains that approved historical text. It is not the current desktop requirement. The current desktop requirement is the approved section 2A of `docs/product/06-prd-personal-time.md`. See DEC-084.
 
 ## 1. Purpose
 

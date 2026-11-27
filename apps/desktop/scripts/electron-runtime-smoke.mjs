@@ -1,7 +1,14 @@
+/**
+ * Personal Time desktop runtime smoke (PTD-007 / PTD-010).
+ * Starts a tiny HTTP origin, launches Electron with WEBSITE_ORIGIN, asserts
+ * loaded origin, undefined window.desktop, Soft Signal failure when origin is down,
+ * and second-instance exit when the lock is held.
+ */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,7 +17,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const electron = createRequire(import.meta.url)('electron');
 const appDir = fileURLToPath(new URL('../', import.meta.url));
-const timeoutMs = 20_000;
+const timeoutMs = 25_000;
 let logs = '';
 
 function freePort() {
@@ -25,7 +32,21 @@ function freePort() {
     });
   });
 }
-function launch(dataDir, debugPort) {
+
+function startFixtureOrigin(port) {
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(
+      `<!DOCTYPE html><html><head><title>fixture</title></head><body><h1>Personal Time fixture</h1><p id="path">${req.url}</p></body></html>`,
+    );
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server));
+  });
+}
+
+function launch(dataDir, debugPort, env = {}) {
   const args = [
     '--no-sandbox',
     '--disable-gpu',
@@ -36,7 +57,12 @@ function launch(dataDir, debugPort) {
   args.push(appDir);
   const child = spawn(electron, args, {
     cwd: appDir,
-    env: { ...process.env, DESKTOP_E2E_USER_DATA_DIR: dataDir, ELECTRON_ENABLE_LOGGING: '1' },
+    env: {
+      ...process.env,
+      DESKTOP_E2E_USER_DATA_DIR: dataDir,
+      ELECTRON_ENABLE_LOGGING: '1',
+      ...env,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.setEncoding('utf8').on('data', (chunk) => {
@@ -47,28 +73,28 @@ function launch(dataDir, debugPort) {
   });
   return child;
 }
+
 async function listTargets(debugPort) {
   const response = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
   if (!response.ok) throw new Error(`CDP HTTP ${response.status}`);
   return response.json();
 }
-async function waitPage(debugPort, predicate = () => true) {
+
+async function waitPage(debugPort) {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
     try {
       const targets = await listTargets(debugPort);
-      const page = targets.find(
-        (item) =>
-          item.type === 'page' && item.url?.includes('/out/renderer/index.html') && predicate(item),
-      );
+      const page = targets.find((item) => item.type === 'page' && item.webSocketDebuggerUrl);
       if (page) return page;
     } catch {
-      /* Wait for Electron's debugging server. */
+      /* waiting */
     }
     await delay(100);
   }
-  throw new Error('Timed out waiting for Electron renderer');
+  throw new Error('Timed out waiting for Electron page');
 }
+
 function connectCdp(url) {
   if (typeof WebSocket === 'undefined') throw new Error('Node WebSocket API is unavailable');
   const socket = new WebSocket(url);
@@ -127,6 +153,7 @@ function connectCdp(url) {
     },
   };
 }
+
 async function until(check, description) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
@@ -134,48 +161,13 @@ async function until(check, description) {
       const result = await check();
       if (result) return result;
     } catch {
-      /* renderer loading */
+      /* loading */
     }
     await delay(100);
   }
   throw new Error('Timed out: ' + description);
 }
-function click(label) {
-  return `(() => {
-    const button = Array.from(document.querySelectorAll('button')).find((item) => item.textContent?.trim() === ${JSON.stringify(label)});
-    if (!button) return false;
-    button.click();
-    return true;
-  })()`;
-}
-function setValue(selector, value) {
-  return `(() => {
-    const node = document.querySelector(${JSON.stringify(selector)});
-    if (!node) return false;
-    const prototype = node instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
-    if (!setter) return false;
-    setter.call(node, ${JSON.stringify(value)});
-    node.dispatchEvent(new Event('input', { bubbles: true }));
-    node.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  })()`;
-}
-function localClock(date, zone) {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const get = (type) => parts.find((item) => item.type === type)?.value ?? '';
-  return (
-    get('year') + '-' + get('month') + '-' + get('day') + ' ' + get('hour') + ':' + get('minute')
-  );
-}
+
 async function stop(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   child.kill('SIGTERM');
@@ -184,6 +176,7 @@ async function stop(child) {
     delay(6_000).then(() => child.kill('SIGKILL')),
   ]);
 }
+
 async function waitExit(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   await Promise.race([
@@ -194,166 +187,84 @@ async function waitExit(child) {
   ]);
 }
 
-const dataDir = await mkdtemp(join(tmpdir(), 'desktop-e2e-'));
-let first, duplicate, restarted, primaryPage, secondPage, restartedPage;
+const dataDir = await mkdtemp(join(tmpdir(), 'desktop-pt-e2e-'));
+let fixture;
+let first;
+let duplicate;
+let failureApp;
+let primaryPage;
+let failurePage;
+
 try {
+  const sitePort = await freePort();
+  const origin = `http://127.0.0.1:${sitePort}`;
+  fixture = await startFixtureOrigin(sitePort);
+
   const debugPort = await freePort();
-  first = launch(dataDir, debugPort);
+  first = launch(dataDir, debugPort, { WEBSITE_ORIGIN: origin });
   const firstTarget = await waitPage(debugPort);
   primaryPage = connectCdp(firstTarget.webSocketDebuggerUrl);
   await primaryPage.ready;
+  await primaryPage.send('Runtime.enable');
+
   await until(
     () =>
       primaryPage.eval(
-        `document.querySelector('h1')?.textContent.trim() === 'Bind this session' && typeof window.desktop?.bind === 'function'`,
+        `location.origin === ${JSON.stringify(origin)} && document.querySelector('h1')?.textContent.trim() === 'Personal Time fixture'`,
       ),
-    'bind page and preload',
-  );
-  await primaryPage.eval(click('Bind'));
-  await until(
-    () =>
-      primaryPage.eval(
-        `document.querySelector('[role="alert"]')?.textContent.includes('unusable-email')`,
-      ),
-    'empty bind validation',
-  );
-  assert.equal(await primaryPage.eval(setValue('input', 'qa-smoke@example.test')), true);
-  await primaryPage.eval(click('Bind'));
-  await until(
-    () =>
-      primaryPage.eval(`document.querySelector('h1')?.textContent.trim() === 'Create the team'`),
-    'create team surface',
-  );
-  await primaryPage.eval(click('Create team'));
-  await until(
-    () => primaryPage.eval(`document.querySelector('h1')?.textContent.trim() === 'Team workspace'`),
-    'workspace surface',
-  );
-  await primaryPage.eval(click('New event'));
-  await until(
-    () => primaryPage.eval(`document.querySelector('h1')?.textContent.trim() === 'New event'`),
-    'event editor',
+    'website origin loaded',
   );
 
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  const start = localClock(new Date(Date.now() + 2 * 3_600_000), zone);
-  const end = localClock(new Date(Date.now() + 3 * 3_600_000), zone);
   assert.equal(
-    await primaryPage.eval(
-      `(() => { const node = document.querySelector('input[name="visibility"]'); if (!node) return false; node.click(); return true; })()`,
-    ),
-    true,
-  );
-  assert.equal(
-    await primaryPage.eval(setValue('input[placeholder="YYYY-MM-DD HH:mm"]', start)),
-    true,
-  );
-  assert.equal(
-    await primaryPage.eval(`(() => {
-    const inputs = document.querySelectorAll('input[placeholder="YYYY-MM-DD HH:mm"]');
-    if (inputs.length < 2) return false;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    setter.call(inputs[1], ${JSON.stringify(end)});
-    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
-    inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  })()`),
-    true,
-  );
-  assert.equal(
-    await primaryPage.eval(`(() => {
-    const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent.trim().startsWith('Title'));
-    const input = label?.querySelector('input');
-    if (!input) return false;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    setter.call(input, 'Electron smoke event');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  })()`),
-    true,
-  );
-  await primaryPage.eval(click('Save'));
-  await until(
-    () =>
-      primaryPage.eval(
-        `document.querySelector('h1')?.textContent.trim() === 'Team workspace' && document.body.innerText.includes('Electron smoke event')`,
-      ),
-    'saved event visible',
-  );
-  const documentData = JSON.parse(await readFile(join(dataDir, 'team-record.json'), 'utf8'));
-  assert.equal(documentData.status, 'active');
-  assert.ok(documentData.events.some((item) => item.title === 'Electron smoke event'));
-
-  await primaryPage.eval(click('Open another session'));
-  const secondTarget = await until(
-    async () =>
-      (await listTargets(debugPort)).find(
-        (item) =>
-          item.type === 'page' &&
-          item.url?.includes('/out/renderer/index.html') &&
-          item.id !== firstTarget.id,
-      ),
-    'second window',
-  );
-  secondPage = connectCdp(secondTarget.webSocketDebuggerUrl);
-  await secondPage.ready;
-  await until(
-    () =>
-      secondPage.eval(`document.querySelector('h1')?.textContent.trim() === 'Bind this session'`),
-    'unbound second session',
+    await primaryPage.eval(`typeof window.desktop`),
+    'undefined',
+    'window.desktop must be undefined',
   );
 
-  duplicate = launch(dataDir, undefined);
+  duplicate = launch(dataDir, undefined, { WEBSITE_ORIGIN: origin });
   await waitExit(duplicate);
-  await until(async () => {
-    const expression = 'document.body.innerText.includes("A writer already exists.")';
-    const primaryNotice = await primaryPage.eval(expression);
-    const secondNotice = await secondPage.eval(expression);
-    return primaryNotice || secondNotice;
-  }, 'single instance notice');
+  duplicate = undefined;
 
-  primaryPage.close();
-  secondPage.close();
-  primaryPage = undefined;
-  secondPage = undefined;
   await stop(first);
   first = undefined;
+  primaryPage.close();
+  primaryPage = undefined;
+  fixture.close();
+  fixture = undefined;
 
-  const restartPort = await freePort();
-  restarted = launch(dataDir, restartPort);
-  const restartTarget = await waitPage(restartPort);
-  restartedPage = connectCdp(restartTarget.webSocketDebuggerUrl);
-  await restartedPage.ready;
+  const deadOrigin = `http://127.0.0.1:${await freePort()}`;
+  const failureDebug = await freePort();
+  const failureData = await mkdtemp(join(tmpdir(), 'desktop-pt-fail-'));
+  failureApp = launch(failureData, failureDebug, { WEBSITE_ORIGIN: deadOrigin });
+  const failureTarget = await waitPage(failureDebug);
+  failurePage = connectCdp(failureTarget.webSocketDebuggerUrl);
+  await failurePage.ready;
+  await failurePage.send('Runtime.enable');
+
   await until(
     () =>
-      restartedPage.eval(
-        `document.querySelector('h1')?.textContent.trim() === 'Bind this session'`,
+      failurePage.eval(
+        `document.querySelector('h1.statement')?.textContent.trim() === 'The website could not be opened.'`,
       ),
-    'restarted bind page',
+    'Soft Signal shell failure',
   );
-  await restartedPage.eval(setValue('input', 'qa-smoke@example.test'));
-  await restartedPage.eval(click('Bind'));
-  await until(
-    () =>
-      restartedPage.eval(
-        `document.querySelector('h1')?.textContent.trim() === 'Team workspace' && document.body.innerText.includes('Electron smoke event')`,
-      ),
-    'persisted record after restart',
+  assert.equal(await failurePage.eval(`typeof window.desktop`), 'undefined');
+  assert.equal(
+    await failurePage.eval(`document.body.textContent.includes('login_rejected')`),
+    false,
   );
-  console.log(
-    'Electron runtime smoke passed: window, preload, IPC, bind, create, event save, persistence, second window/process, and restart.',
-  );
+
+  console.log('personal-time desktop runtime smoke passed');
 } catch (error) {
   console.error(error);
   console.error(logs);
   process.exitCode = 1;
 } finally {
+  failurePage?.close();
   primaryPage?.close();
-  secondPage?.close();
-  restartedPage?.close();
-  await stop(first);
+  await stop(failureApp);
   await stop(duplicate);
-  await stop(restarted);
+  await stop(first);
+  if (fixture) await new Promise((resolve) => fixture.close(resolve));
   await rm(dataDir, { recursive: true, force: true });
 }

@@ -1,6 +1,8 @@
+/** Personal-time desktop process owner (TD-PT-4 / PTD-003). No focusWriter. */
+
 export type OwnerApp = {
   openWindow: () => void;
-  focusWriter: () => void;
+  focusExisting: () => void;
   windowCount: () => number;
 };
 
@@ -19,7 +21,7 @@ export function startOwner(deps: {
     return;
   }
   let owner: OwnerApp | undefined;
-  deps.onSecondInstance(() => owner?.focusWriter());
+  deps.onSecondInstance(() => owner?.focusExisting());
   deps.whenReady(() => {
     owner = deps.begin();
     deps.onActivate(() => {
@@ -30,11 +32,4 @@ export function startOwner(deps: {
   deps.onAllClosed(() => {
     if (deps.platform !== 'darwin') deps.quit();
   });
-}
-
-export function showIfRegistered(
-  window: { id: string; show: () => void },
-  registered: ReadonlySet<string>,
-): void {
-  if (registered.has(window.id)) window.show();
 }
