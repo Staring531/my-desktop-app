@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { sendJson, type ApiBody } from '../lib/api';
+import { t } from '../lib/i18n';
 import { CommandButton, EventLinks, Page, Result, TextField } from './ui';
 
 export type EventDraft = {
@@ -14,6 +15,14 @@ export type EventDraft = {
   end: string;
   originalStart?: string;
 };
+
+function splitDateTime(value: string): { date: string; time: string } | undefined {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(value);
+  if (match === null) {
+    return undefined;
+  }
+  return { date: match[1] ?? '', time: match[2] ?? '' };
+}
 
 const REPETITIONS = [
   ['none', 'non-repeating'],
@@ -28,10 +37,8 @@ export function EventForm({ draft }: { draft: EventDraft }) {
   const [location, setLocation] = useState(draft.location);
   const [description, setDescription] = useState(draft.description);
   const [visibility, setVisibility] = useState(draft.visibility);
-  const [startDate, setStartDate] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [endTime, setEndTime] = useState('');
+  const [startAt, setStartAt] = useState('');
+  const [endAt, setEndAt] = useState('');
   const [repetition, setRepetition] = useState<string | undefined>(undefined);
   const [chosenStart, setChosenStart] = useState<string | undefined>(undefined);
   const [confirming, setConfirming] = useState<'event' | 'occurrence' | undefined>(undefined);
@@ -43,13 +50,18 @@ export function EventForm({ draft }: { draft: EventDraft }) {
     if (phase === 'waiting' || (creating && repetition === undefined)) {
       return;
     }
+    const start = splitDateTime(startAt);
+    const end = splitDateTime(endAt);
+    if (start === undefined || end === undefined) {
+      return;
+    }
     const payload: Record<string, unknown> = {
       title,
       location,
       description,
       visibility,
-      start: { date: startDate, time: startTime },
-      end: { date: endDate, time: endTime },
+      start,
+      end,
     };
     if (creating && repetition !== undefined) {
       payload.repetition = repetition;
@@ -121,23 +133,29 @@ export function EventForm({ draft }: { draft: EventDraft }) {
           <div className="section-heading">
             <span className="section-number">01</span>
             <div className="section-heading-copy">
-              <h2>Event details</h2>
-              <p>Give this event a name and a little context.</p>
+              <h2>{t('Event details')}</h2>
+              <p>{t('Give this event a name and a little context.')}</p>
             </div>
           </div>
           <TextField label="Title" value={title} onChange={setTitle} />
           <div className="field-grid">
-            <TextField label="Start date" value={startDate} onChange={setStartDate} />
-            <TextField label="Start time" value={startTime} onChange={setStartTime} />
-            <TextField label="End date" value={endDate} onChange={setEndDate} />
-            <TextField label="End time" value={endTime} onChange={setEndTime} />
+            <TextField label="Start" value={startAt} onChange={setStartAt} type="datetime-local" />
+            <TextField label="End" value={endAt} onChange={setEndAt} type="datetime-local" />
           </div>
           <TextField label="Location" value={location} onChange={setLocation} />
           <TextField label="Description" value={description} onChange={setDescription} multiline />
           {draft.start !== '' || draft.end !== '' ? (
             <div className="stored-times">
-              {draft.start !== '' ? <p>Current start: {draft.start}</p> : null}
-              {draft.end !== '' ? <p>Current end: {draft.end}</p> : null}
+              {draft.start !== '' ? (
+                <p>
+                  {t('Current start')}: {draft.start}
+                </p>
+              ) : null}
+              {draft.end !== '' ? (
+                <p>
+                  {t('Current end')}: {draft.end}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </section>
@@ -146,12 +164,12 @@ export function EventForm({ draft }: { draft: EventDraft }) {
           <div className="section-heading">
             <span className="section-number">02</span>
             <div className="section-heading-copy">
-              <h2>Visibility</h2>
-              <p>Choose whether this event is public or private.</p>
+              <h2>{t('Visibility')}</h2>
+              <p>{t('Choose whether this event is public or private.')}</p>
             </div>
           </div>
           <fieldset className="segmented-options">
-            <legend>Who can see this event?</legend>
+            <legend>{t('Who can see this event?')}</legend>
             <label className="segment-option">
               <input
                 type="radio"
@@ -159,7 +177,7 @@ export function EventForm({ draft }: { draft: EventDraft }) {
                 checked={visibility === 'private'}
                 onChange={() => setVisibility('private')}
               />
-              <span>Private</span>
+              <span>{t('Private')}</span>
             </label>
             <label className="segment-option">
               <input
@@ -168,7 +186,7 @@ export function EventForm({ draft }: { draft: EventDraft }) {
                 checked={visibility === 'public'}
                 onChange={() => setVisibility('public')}
               />
-              <span>Public</span>
+              <span>{t('Public')}</span>
             </label>
           </fieldset>
         </section>
@@ -178,12 +196,12 @@ export function EventForm({ draft }: { draft: EventDraft }) {
             <div className="section-heading">
               <span className="section-number">03</span>
               <div className="section-heading-copy">
-                <h2>Repetition</h2>
-                <p>Keep this event on your calendar on a regular basis.</p>
+                <h2>{t('Repetition')}</h2>
+                <p>{t('Keep this event on your calendar on a regular basis.')}</p>
               </div>
             </div>
             <fieldset className="segmented-options">
-              <legend>How often should it repeat?</legend>
+              <legend>{t('How often should it repeat?')}</legend>
               {REPETITIONS.map(([value, label]) => (
                 <label className="segment-option" key={value}>
                   <input
@@ -192,7 +210,7 @@ export function EventForm({ draft }: { draft: EventDraft }) {
                     checked={repetition === value}
                     onChange={() => setRepetition(value)}
                   />
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                 </label>
               ))}
             </fieldset>
@@ -204,12 +222,12 @@ export function EventForm({ draft }: { draft: EventDraft }) {
             <div className="section-heading">
               <span className="section-number">!</span>
               <div className="section-heading-copy">
-                <h2>Choose a start time</h2>
-                <p>Select one of the two times returned by the calendar.</p>
+                <h2>{t('Choose a start time')}</h2>
+                <p>{t('Select one of the two times returned by the calendar.')}</p>
               </div>
             </div>
             <fieldset className="segmented-options">
-              <legend>Available instants</legend>
+              <legend>{t('Available instants')}</legend>
               {body.instants.map((instant) => (
                 <label className="segment-option" key={instant}>
                   <input
@@ -233,15 +251,15 @@ export function EventForm({ draft }: { draft: EventDraft }) {
             Save
           </CommandButton>
           <a className="quiet-link" href="/calendar">
-            Cancel
+            {t('Cancel')}
           </a>
         </div>
       </form>
       <Result phase={phase} {...(body === undefined ? {} : { body })} />
       {creating ? null : (
         <section className="security-card">
-          <h2>Delete event</h2>
-          <p>Deleting an event cannot be undone.</p>
+          <h2>{t('Delete event')}</h2>
+          <p>{t('Deleting an event cannot be undone.')}</p>
           {confirming === undefined ? (
             <div className="security-actions">
               <CommandButton
@@ -270,7 +288,9 @@ export function EventForm({ draft }: { draft: EventDraft }) {
                 }
               }}
             >
-              <p>{confirming === 'occurrence' ? 'Delete this occurrence?' : 'Delete the event?'}</p>
+              <p>
+                {t(confirming === 'occurrence' ? 'Delete this occurrence?' : 'Delete the event?')}
+              </p>
               <CommandButton
                 variant="primary"
                 onClick={() => {

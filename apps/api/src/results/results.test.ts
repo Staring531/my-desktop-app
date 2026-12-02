@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { AccountController } from '../account/account.controller';
 import { CalendarController } from '../calendar/calendar.controller';
+import { CalendarsController } from '../calendar/calendars.controller';
 import { EventsController } from '../events/events.controller';
+import { SearchController } from '../search/search.controller';
 import { createApplication } from '../app.module';
 import { HealthController } from '../health.controller';
 import { unavailableMail } from '../mail/unavailable';
@@ -56,6 +58,8 @@ describe('result bodies', () => {
       RecoveriesController,
       AccountController,
       CalendarController,
+      CalendarsController,
+      SearchController,
       EventsController,
     ]);
   });

@@ -1,7 +1,7 @@
 # UI/UX Engineering Standard
 
-- Version: 1.2.0-draft
-- Status: Pilot standard; validated in this repository before adoption elsewhere. Revision 1.1.0-draft records the Gate 1 page as visual authority and keeps each product's visual package separate. Revision 1.2.0-draft requires a visual brief, a Gate 1 page set, a state matrix, a Scope/Taste split, and rendered evidence, to match `docs/process/UI_UX_DESIGN.md` 3.0.0.
+- Version: 1.3.0-draft
+- Status: Pilot standard; validated in this repository before adoption elsewhere. Revision 1.1.0-draft records the Gate 1 page as visual authority and keeps each product's visual package separate. Revision 1.2.0-draft requires a visual brief, a Gate 1 page set, a state matrix, a Scope/Taste split, and rendered evidence, to match `docs/process/UI_UX_DESIGN.md` 3.0.0. Revision 1.3.0-draft (2026-12-01) requires field components for text entry and selection, a source check that enforces them, and a rendered test for every control that sends a command. It follows the Personal Time timezone control, which used an unstyled native select that no test rendered.
 - Owner: Product and engineering maintainers.
 - Scope: UI-bearing applications in this repository. The rules are technology-neutral unless explicitly marked Electron/React.
 - Normative language: MUST = release-gating requirement; SHOULD = expected unless an approved exception is recorded; MAY = optional practice.
@@ -43,6 +43,8 @@
 4. Dense data MUST use stable columns, grid/flex constraints, or explicit responsive variants; uncontrolled flex wrapping MUST NOT be the default for structured records.
 5. Empty, loading, pending, success, validation, permission, and failure states MUST be designed and tested where applicable.
 6. Responsive behavior MUST be tested at the minimum supported viewport/window size and at a representative larger size.
+7. Text entry and selection MUST be rendered only through the project's field components. Field size, color, border, radius, typography, and states MUST be attached to one shared field class or component style, not to a list of element selectors that a new control type can miss. A selection component owns both its closed control and its open list, and both use the field tokens. A native popup that page styles cannot reach does not meet this rule unless the approved design accepts the platform menu.
+8. An automated source check MUST fail when a text-entry or selection element appears outside the field components. Other element types that the approved component specification assigns to a different component, such as radio choices, are named in the check.
 
 ## 5. Requirement-to-runtime traceability
 
@@ -63,6 +65,7 @@
 6. Acceptance status MUST distinguish PASS, FAIL, BLOCKED, and NOT RUN. Missing evidence is NOT RUN, never PASS.
 7. Release MUST be blocked by unresolved MUST-level failures or unapproved deviations.
 8. Visual acceptance MUST include rendered screenshots at one narrow and one wide viewport, checked against the visual brief. A written description of a visual result is NOT RUN.
+9. Every control that sends a command or changes stored data MUST have a rendered interaction test that operates the control on its page and asserts the request it sends. An API test of the same operation does not cover the control. A page that no test renders is NOT RUN for functional verification.
 
 ## 7. Standard adoption and pilot validation
 

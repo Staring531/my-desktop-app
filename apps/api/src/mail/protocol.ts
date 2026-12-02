@@ -1,8 +1,8 @@
-import type { PoolClient } from 'pg';
+import type { PoolClient } from '../db/types';
 import { formatOperationLog, formatSendFailedLog } from '../results/log';
 import { httpStatus, resultBody, type ResultBody, type ResultName } from '../results/results';
 
-const MAIL_LOCK_KEY = 814082;
+export const MAIL_LOCK_NAME = 'personal_time_mail';
 
 export const MAIL_WAIT_MS = 10_000;
 
@@ -40,14 +40,21 @@ export async function runProofSend(input: {
       }),
     );
     if (locked) {
-      await input.client.query('SELECT pg_advisory_unlock($1)', [MAIL_LOCK_KEY]);
+      await input.client.query('SELECT RELEASE_LOCK($1) AS released', [MAIL_LOCK_NAME]);
       locked = false;
     }
     return { status: httpStatus[result], body: resultBody(result) };
   };
 
   const before = await rejectionCount(input.client);
-  await input.client.query('SELECT pg_advisory_lock($1)', [MAIL_LOCK_KEY]);
+  const lockWaitSeconds = Math.max(1, Math.ceil(waitMs / 1000));
+  const lockedRow = await input.client.query<{ acquired: number }>(
+    'SELECT GET_LOCK($1, $2) AS acquired',
+    [MAIL_LOCK_NAME, lockWaitSeconds],
+  );
+  if (Number(lockedRow.rows[0]?.acquired) !== 1) {
+    return finish('send_failed');
+  }
   locked = true;
   if ((await rejectionCount(input.client)) !== before) {
     return finish('send_failed');
@@ -91,7 +98,7 @@ async function rejectionCount(client: PoolClient): Promise<string> {
   const row = await client.query<{ rejection_count: string }>(
     'SELECT rejection_count FROM mail_gate WHERE id = 1',
   );
-  return row.rows[0]?.rejection_count ?? '0';
+  return String(row.rows[0]?.rejection_count ?? '0');
 }
 
 async function within<T>(work: Promise<T>, waitMs: number): Promise<T | undefined> {

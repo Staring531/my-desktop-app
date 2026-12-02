@@ -1,67 +1,25 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import { displayName } from '../identity/display-name';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { passwordMatches, proofCodeMatches } from '../results/secrets';
 
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('POST /api/registrations', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-register-'));
-  const port = 54331;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -73,7 +31,7 @@ describe('POST /api/registrations', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('stores an unverified account and sends one proof to that email', async () => {
@@ -120,19 +78,19 @@ describe('POST /api/registrations', () => {
 
   it('returns the same rejection for a taken username, either email, and a retired username', async () => {
     await pool.query(
-      `UPDATE accounts SET verified_at = now()
+      `UPDATE accounts SET verified_at = NOW(3)
        WHERE email = 'verified@example.com'`,
     );
     await pool.query(
       `INSERT INTO accounts (id, username, email, password_hash, timezone, verified_at)
-       VALUES (gen_random_uuid(), 'verified-user', 'verified@example.com', 'hash', 'UTC', now())`,
+       VALUES (UUID(), 'verified-user', 'verified@example.com', 'hash', 'UTC', NOW(3))`,
     );
     await pool.query(
       `INSERT INTO accounts (id, username, email, password_hash, timezone)
-       VALUES (gen_random_uuid(), 'pending-user', 'pending@example.com', 'hash', 'UTC')`,
+       VALUES (UUID(), 'pending-user', 'pending@example.com', 'hash', 'UTC')`,
     );
     await pool.query(
-      `INSERT INTO retired_usernames (username, retired_at) VALUES ('retired-name', now())`,
+      `INSERT INTO retired_usernames (username, retired_at) VALUES ('retired-name', NOW(3))`,
     );
     const before = await accountCount(pool);
     const bodies = await Promise.all([
@@ -234,7 +192,7 @@ async function post(
 
 async function accountCount(pool: Pool): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    'SELECT count(*)::text AS count FROM accounts',
+    'SELECT CAST(count(*) AS CHAR) AS count FROM accounts',
   );
   return Number(result.rows[0]?.count ?? 0);
 }

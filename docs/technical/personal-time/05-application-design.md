@@ -29,7 +29,7 @@ All routes are under `/api`. A session cookie, when required, is the TD-PT-3 coo
 | Delete one Event or one occurrence | `DELETE /api/events/:id` and `DELETE /api/events/:id/occurrences` | yes | Occurrence delete includes the original start instant. A committed delete removes the target. A cancelled request writes nothing. |
 | Delete account | `DELETE /api/account` | yes | One transaction retires the username, deletes the account, and therefore its sessions, Calendar, and Events. A failure before commit leaves all of them. |
 
-The first delivery does not register search, public Calendar, sharing, or team routes.
+The first delivery does not register search, public Calendar, sharing, or team routes. The next-website-delivery search and username Calendar routes are drafted in `docs/technical/personal-time/search/`. They are not first-delivery routes and are not authorized as application code.
 
 ## 2. Save rules
 

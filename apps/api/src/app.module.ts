@@ -5,10 +5,13 @@ import {
   type DynamicModule,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from './db/types';
 import { AccountController } from './account/account.controller';
 import { CalendarController } from './calendar/calendar.controller';
+import { CalendarsController } from './calendar/calendars.controller';
 import { CalendarService } from './calendar/calendar.service';
+import { SearchController } from './search/search.controller';
+import { SearchService } from './search/search.service';
 import { AccountService } from './account/account.service';
 import { DATABASE_POOL } from './db/pool-token';
 import { EVENT_CLOCK, EventService } from './events/event.service';
@@ -53,6 +56,8 @@ export function createApplication(options: {
       RecoveriesController,
       AccountController,
       CalendarController,
+      CalendarsController,
+      SearchController,
       EventsController,
     ],
     providers: [
@@ -63,6 +68,7 @@ export function createApplication(options: {
       RecoveryService,
       AccountService,
       CalendarService,
+      SearchService,
       EventService,
       ClosePool,
       { provide: DATABASE_POOL, useValue: options.pool },

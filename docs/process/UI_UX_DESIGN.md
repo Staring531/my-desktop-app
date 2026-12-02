@@ -119,6 +119,7 @@ After UI/UX approval, prepare design handoff and any approved plan delta. The ha
 - Pages must use approved semantic/component tokens. Exceptions require a documented rationale and user/design-system owner disposition.
 - A change to hierarchy, typography, spacing, color, or component behavior updates the approved page set first and waits for approval, then updates the affected tokens and screens.
 - Component specs define purpose, anatomy, variants, states, keyboard/accessibility behavior, resizing, and usage/anti-patterns.
+- Every text-entry and selection control on every screen maps to one named field component. A selection component specifies its closed control and its open list, including the selected and active-option states, and both use the field tokens. A page specification does not name a raw platform control. Implementation enforces this under `docs/ui-ux/ENGINEERING-STANDARD.md` section 4.
 - A token or component change that affects multiple screens requires impact analysis and updates to affected specs; it must not silently fork the system.
 
 ## 7. Canonical documents

@@ -47,4 +47,4 @@ The deletion transaction deletes freezes, absences, skips, choices, Events, and 
 
 ## 7. Out of scope
 
-No first-delivery route grants access to another person's Calendar, a team, or a sharing link. Those rules are specified in the PRD for a later delivery and are not implemented by an unused route.
+No first-delivery route grants access to another person's Calendar, a team, or a sharing link. Those rules are specified in the PRD for a later delivery and are not implemented by an unused route. Username Calendar visitor reads, when designed, are specified in `docs/technical/personal-time/search/` and do not change this first-delivery route.

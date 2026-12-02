@@ -1,40 +1,14 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { resolveLocalClock } from '../time/civil-time';
 
-const require = createRequire(__filename);
 const now = new Date('2026-06-10T14:30:00.000Z');
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
 
 const doubled = resolveLocalClock('America/New_York', {
   year: 2026,
@@ -47,32 +21,17 @@ const earlier = doubled.outcome === 'twice' ? new Date(doubled.earlier).toISOStr
 const later = doubled.outcome === 'twice' ? new Date(doubled.later).toISOString() : '';
 
 describe('PATCH /api/account/timezone', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-timezone-'));
-  const port = 54346;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail, now: () => now }), {
       logger: false,
     });
@@ -92,7 +51,7 @@ describe('PATCH /api/account/timezone', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('keeps started instants, moves unstarted clocks, and leaves skips and choices', async () => {
@@ -328,7 +287,7 @@ async function accountTimezone(pool: Pool): Promise<string> {
 
 async function freezeCount(pool: Pool): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    'SELECT count(*)::text AS count FROM series_freezes',
+    'SELECT CAST(count(*) AS CHAR) AS count FROM series_freezes',
   );
   return Number(result.rows[0]?.count ?? 0);
 }

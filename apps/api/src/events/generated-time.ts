@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { PoolClient } from 'pg';
+import type { PoolClient } from '../db/types';
 import { resolveLocalClock, type CivilClock } from '../time/civil-time';
 
 type GeneratedInput = {
@@ -50,27 +50,23 @@ export async function recordGeneratedTimes(
   }
   if (skip) {
     await client.query(
-      `INSERT INTO series_skip_rules (series_event_id, timezone, local_start, local_end)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT DO NOTHING`,
+      `INSERT IGNORE INTO series_skip_rules (series_event_id, timezone, local_start, local_end)
+       VALUES ($1, $2, $3, $4)`,
       [input.seriesId, input.timeZone, input.localStart, input.localEnd],
     );
   }
   if (choices.length === 0) {
     return;
   }
+  const values: unknown[] = [];
+  const rows = choices.map((row) => {
+    values.push(input.seriesId, row.date, row.earlier, row.later);
+    return '(?, ?, ?, ?)';
+  });
   await client.query(
-    `INSERT INTO series_choices (series_event_id, civil_date, earlier_instant, later_instant)
-     SELECT $1, civil_date, earlier_instant, later_instant
-     FROM unnest($2::date[], $3::timestamptz[], $4::timestamptz[])
-       AS found(civil_date, earlier_instant, later_instant)
-     ON CONFLICT DO NOTHING`,
-    [
-      input.seriesId,
-      choices.map((row) => row.date),
-      choices.map((row) => row.earlier),
-      choices.map((row) => row.later),
-    ],
+    `INSERT IGNORE INTO series_choices (series_event_id, civil_date, earlier_instant, later_instant)
+     VALUES ${rows.join(', ')}`,
+    values,
   );
 }
 

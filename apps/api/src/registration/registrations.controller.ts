@@ -21,6 +21,12 @@ export class RegistrationsController {
     response.status(outcome.status).json(outcome.body);
   }
 
+  @Post('resend')
+  async resend(@Body() body: unknown, @Res() response: StatusResponse): Promise<void> {
+    const outcome = await this.registrations.resend(body);
+    response.status(outcome.status).json(outcome.body);
+  }
+
   @Post('verify')
   async verify(@Body() body: unknown, @Res() response: StatusResponse): Promise<void> {
     const outcome = await this.verification.verify(body);

@@ -1,40 +1,14 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { resolveLocalClock } from '../time/civil-time';
 
-const require = createRequire(__filename);
 const now = new Date('2026-02-01T15:00:00.000Z');
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
 
 const doubled = resolveLocalClock('America/New_York', {
   year: 2026,
@@ -47,32 +21,17 @@ const earlier = doubled.outcome === 'twice' ? new Date(doubled.earlier).toISOStr
 const later = doubled.outcome === 'twice' ? new Date(doubled.later).toISOString() : '';
 
 describe('missing and doubled local times', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-dst-'));
-  const port = 54345;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail, now: () => now }), {
       logger: false,
     });
@@ -92,7 +51,7 @@ describe('missing and doubled local times', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('writes nothing for a missing or unchosen doubled entered time', async () => {
@@ -150,14 +109,12 @@ describe('missing and doubled local times', () => {
     const moved = named(await read(baseUrl, cookie, '2026-03-08', '2026-03-09'), 'Spring');
     expect(moved.find((row) => row.date === '2026-03-08')).toMatchObject({ state: 'skipped' });
     expect(moved.find((row) => row.date === '2026-03-09')?.start).toBe('2026-03-09T13:00:00.000Z');
-    await pool.query(
-      `UPDATE accounts SET timezone = 'UTC' WHERE id = (SELECT id FROM accounts LIMIT 1)`,
-    );
+    await pool.query(`UPDATE accounts SET timezone = 'UTC' LIMIT 1`);
     const shifted = named(await read(baseUrl, cookie, '2026-03-08', '2026-03-08'), 'Spring');
     expect(shifted[0]?.state).toBe('skipped');
     await pool.query(`UPDATE accounts SET timezone = 'America/New_York' WHERE timezone = 'UTC'`);
     const rules = await pool.query(
-      `SELECT timezone, local_start::text FROM series_skip_rules WHERE series_event_id = $1`,
+      `SELECT timezone, CAST(local_start AS CHAR) AS local_start FROM series_skip_rules WHERE series_event_id = $1`,
       [seriesId],
     );
     expect(rules.rows).toEqual([
@@ -360,8 +317,8 @@ async function idByTitle(pool: Pool, title: string): Promise<string> {
 async function eventCount(pool: Pool, title?: string): Promise<number> {
   const result = await pool.query<{ count: string }>(
     title === undefined
-      ? 'SELECT count(*)::text AS count FROM events'
-      : 'SELECT count(*)::text AS count FROM events WHERE title = $1',
+      ? 'SELECT CAST(count(*) AS CHAR) AS count FROM events'
+      : 'SELECT CAST(count(*) AS CHAR) AS count FROM events WHERE title = $1',
     title === undefined ? [] : [title],
   );
   return Number(result.rows[0]?.count ?? 0);

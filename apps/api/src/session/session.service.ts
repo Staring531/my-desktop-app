@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from '../db/types';
 import { DATABASE_POOL } from '../db/pool-token';
 import { formatOperationLog } from '../results/log';
 import { httpStatus, resultBody, type ResultBody, type ResultName } from '../results/results';
@@ -74,7 +74,7 @@ export async function endPresentedSession(
       await client.query('ROLLBACK');
       return { result: 'logged_out' };
     }
-    await client.query('UPDATE sessions SET ended_at = now() WHERE id = $1', [open.sessionId]);
+    await client.query('UPDATE sessions SET ended_at = NOW(3) WHERE id = $1', [open.sessionId]);
     await client.query('COMMIT');
     return { result: 'ok', accountId: open.accountId };
   } catch {

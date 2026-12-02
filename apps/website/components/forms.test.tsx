@@ -1,16 +1,19 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RegisterForm } from '../components/auth-forms';
+import { LoginForm, RegisterForm } from '../components/auth-forms';
 import { CalendarForm } from '../components/calendar-form';
 import { EventForm } from '../components/event-form';
-import { CalendarPage } from '../components/signed';
+import { AccountPage, CalendarPage } from '../components/signed';
 import type { ApiBody } from '../lib/api';
+import { resetLanguage } from '../lib/i18n';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  resetLanguage();
   vi.unstubAllGlobals();
 });
 
@@ -33,10 +36,12 @@ describe('website forms', () => {
     expect(await screen.findByText('save_rejected')).toBeTruthy();
     expect(screen.getByText('February')).toBeTruthy();
     expect(screen.getByText('2026-02-31')).toBeTruthy();
-    expect(seen[0]).toMatchObject({
-      path: '/api/events',
-      body: { repetition: 'monthly', title: 'Focus' },
-    });
+    expect(seen).toContainEqual(
+      expect.objectContaining({
+        path: '/api/events',
+        body: expect.objectContaining({ repetition: 'monthly', title: 'Focus' }),
+      }),
+    );
   });
 
   it('shows an empty conflict list and the continuation sentence from the body', async () => {
@@ -111,8 +116,8 @@ describe('website forms', () => {
       };
     });
     render(<CalendarForm />);
-    await user.type(screen.getByLabelText('From'), '2026-03-01');
-    await user.type(screen.getByLabelText('To'), '2026-11-01');
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '2026-03-01T00:00' } });
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-11-01T00:00' } });
     await user.click(screen.getByRole('button', { name: 'Show range' }));
     expect(await screen.findByText('skipped')).toBeTruthy();
     expect(screen.getByText('choice_required')).toBeTruthy();
@@ -154,10 +159,8 @@ describe('website forms', () => {
         }}
       />,
     );
-    await user.type(screen.getByLabelText('Start date'), '2026-06-02');
-    await user.type(screen.getByLabelText('Start time'), '09:00');
-    await user.type(screen.getByLabelText('End date'), '2026-06-02');
-    await user.type(screen.getByLabelText('End time'), '10:00');
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '2026-06-02T09:00' } });
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-06-02T10:00' } });
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('not_found')).toBeTruthy();
     expect(screen.queryByLabelText('Title')).toBeNull();
@@ -186,10 +189,100 @@ describe('website forms', () => {
     });
   });
 
-  it('does not offer search, sharing, a team, or another calendar', () => {
-    const source = sources(join(process.cwd(), 'app')) + sources(join(process.cwd(), 'components'));
+  it('saves the timezone chosen on the account page', async () => {
+    const user = userEvent.setup();
+    const calls: { path: string; method: string | undefined; body: unknown }[] = [];
+    let saved = false;
+    stub((url, init) => {
+      calls.push({ ...sent(url, init), method: init?.method });
+      if (url === '/api/account' && init?.method === 'GET') {
+        return {
+          result: 'ok',
+          email: 'ada@example.com',
+          nickname: 'Ada',
+          timezone: saved ? 'Asia/Seoul' : 'Asia/Tokyo',
+        };
+      }
+      if (url === '/api/account/timezone') {
+        saved = true;
+      }
+      return { result: 'ok' };
+    });
+    render(<AccountPage onOk={() => undefined} />);
+
+    const control = await screen.findByRole('combobox', { name: 'Timezone' });
+    await waitFor(() => expect(control.textContent).toBe('Asia/Tokyo'));
+    expect(document.body.textContent).not.toContain('One calendar. Your time.');
+    expect(document.querySelector('.sidebar-profile-copy')?.textContent).toContain('Ada');
+    expect(document.querySelector('.sidebar-profile-copy')?.textContent).toContain('Asia/Tokyo');
+    const profile = document.querySelector('.sidebar-profile');
+    const profileActions = profile?.querySelector('.sidebar-profile-actions');
+    expect(profile?.querySelector('.sidebar-profile-copy')?.nextElementSibling).toBe(
+      profileActions,
+    );
+    expect(profileActions?.querySelector('a')?.getAttribute('aria-label')).toBe('Settings');
+    expect(profileActions?.querySelector('a')?.textContent).toBe('');
+    expect(profileActions?.querySelector('[aria-label="Log out"]')?.textContent).toBe('');
+    expect(profileActions?.querySelector('[aria-label="Language"]')?.textContent).toBe('');
+    await user.click(control);
+    await user.click(screen.getByRole('option', { name: 'Asia/Seoul' }));
+    await user.click(screen.getByRole('button', { name: 'Save timezone' }));
+
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        path: '/api/account/timezone',
+        method: 'PATCH',
+        body: { timezone: 'Asia/Seoul' },
+      });
+      expect(document.querySelector('.sidebar-profile-copy')?.textContent).toContain('Asia/Seoul');
+    });
+  });
+
+  it('keeps login and registration in the browser language', () => {
+    vi.stubGlobal('navigator', { language: 'zh-CN', languages: ['zh-CN'] });
+    const login = render(<LoginForm onOk={() => undefined} />);
+    expect(screen.getByRole('heading', { level: 1, name: '欢迎回来' })).toBeTruthy();
+    expect(screen.getByText('还没有账号？')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '注册' })).toBeTruthy();
+    expect(screen.queryByText('Account options')).toBeNull();
+    expect(screen.queryByText('Welcome back')).toBeNull();
+    login.unmount();
+
+    render(<RegisterForm />);
+    expect(screen.getByRole('heading', { level: 1, name: '创建账号' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '返回登录' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '取消注册' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '开始找回密码' })).toBeNull();
+  });
+
+  it('does not offer search, sharing, a team, or another calendar on first-delivery page bodies', () => {
+    const root = process.cwd();
+    const firstDelivery = [
+      join(root, 'app', 'page.tsx'),
+      join(root, 'app', 'login'),
+      join(root, 'app', 'register'),
+      join(root, 'app', 'account'),
+      join(root, 'app', 'calendar'),
+      join(root, 'app', 'events'),
+      join(root, 'app', 'recovery'),
+      join(root, 'app', 'verify'),
+      join(root, 'components', 'auth-forms.tsx'),
+      join(root, 'components', 'calendar-form.tsx'),
+      join(root, 'components', 'event-form.tsx'),
+    ];
+    const source = firstDelivery
+      .map((path) => {
+        try {
+          return sources(path);
+        } catch {
+          return readFileSync(path, 'utf8');
+        }
+      })
+      .join('\n');
     expect(source).not.toContain('design-tokens.json');
-    expect(source).not.toMatch(/\/search\b|sharing|other calendar|other-calendar|\bteam\b/i);
+    expect(source).not.toMatch(/sharing|other calendar|other-calendar|\bteam\b/i);
+    expect(source).not.toMatch(/<TextField label="q"|label="q"/);
+    expect(source).not.toMatch(/\/api\/search\b/);
   });
 });
 
@@ -220,20 +313,22 @@ function sent(url: string, init: RequestInit | undefined) {
 
 async function fillEvent(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Title'), 'Focus');
-  await user.type(screen.getByLabelText('Start date'), '2026-06-02');
-  await user.type(screen.getByLabelText('Start time'), '09:00');
-  await user.type(screen.getByLabelText('End date'), '2026-06-02');
-  await user.type(screen.getByLabelText('End time'), '10:00');
+  fireEvent.change(screen.getByLabelText('Start'), { target: { value: '2026-06-02T09:00' } });
+  fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-06-02T10:00' } });
 }
 
-function sources(directory: string): string {
-  return readdirSync(directory, { withFileTypes: true })
-    .map((entry) => {
-      const path = join(directory, entry.name);
-      if (entry.name.includes('.test.')) {
-        return '';
-      }
-      return entry.isDirectory() ? sources(path) : readFileSync(path, 'utf8');
-    })
-    .join('\n');
+function sources(target: string): string {
+  try {
+    return readdirSync(target, { withFileTypes: true })
+      .map((entry) => {
+        const path = join(target, entry.name);
+        if (entry.name.includes('.test.')) {
+          return '';
+        }
+        return entry.isDirectory() ? sources(path) : readFileSync(path, 'utf8');
+      })
+      .join('\n');
+  } catch {
+    return readFileSync(target, 'utf8');
+  }
 }

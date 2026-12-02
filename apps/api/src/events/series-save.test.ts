@@ -1,68 +1,27 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 
-const require = createRequire(__filename);
 const now = new Date('2026-06-10T14:30:00.000Z');
 
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('series time save', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-series-save-'));
-  const port = 54342;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail, now: () => now }), {
       logger: false,
     });
@@ -82,7 +41,7 @@ describe('series time save', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('keeps started instants and moves the occurrence that has not started', async () => {
@@ -104,13 +63,13 @@ describe('series time save', () => {
          start_instant, end_instant, detached_from_event_id, original_start_instant
        )
        SELECT $1, calendar_id, creator_account_id, 'none', 'Solo', 'Hall', 'Kept', 'public',
-              '2026-06-03T13:00:00.000Z', '2026-06-03T15:00:00.000Z', id, '2026-05-27T13:00:00.000Z'
+              '2026-06-03 13:00:00.000', '2026-06-03 15:00:00.000', id, '2026-05-27 13:00:00.000'
        FROM events WHERE id = $2`,
       [detachedId, seriesId],
     );
     await pool.query(
       `INSERT INTO series_absences (series_event_id, original_start_instant, civil_date)
-       VALUES ($1, '2026-05-27T13:00:00.000Z', '2026-05-27')`,
+       VALUES ($1, '2026-05-27 13:00:00.000', '2026-05-27')`,
       [seriesId],
     );
     const saved = await save(
@@ -147,7 +106,7 @@ describe('series time save', () => {
       '2026-06-03T15:00:00.000Z',
       '2026-06-10T15:00:00.000Z',
     ]);
-    const detached = await pool.query(
+    const detached = await pool.query<{ start_instant: Date }>(
       `SELECT title, location, description, visibility, start_instant, end_instant
        FROM events WHERE id = $1`,
       [detachedId],
@@ -160,7 +119,7 @@ describe('series time save', () => {
     });
     expect(detached.rows[0]?.start_instant.toISOString()).toBe('2026-06-03T13:00:00.000Z');
     const absences = await pool.query(
-      'SELECT civil_date::text FROM series_absences WHERE series_event_id = $1',
+      'SELECT CAST(civil_date AS CHAR) AS civil_date FROM series_absences WHERE series_event_id = $1',
       [seriesId],
     );
     expect(absences.rows).toEqual([{ civil_date: '2026-05-27' }]);

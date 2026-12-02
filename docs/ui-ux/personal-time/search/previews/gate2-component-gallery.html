@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gate 2 — Signed workspace gallery</title>
+  <style>
+    :root {
+      --canvas: #f4f6fb; --surface: #ffffff; --sidebar: #151c34; --text: #172038;
+      --meta: #65708a; --action: #5b5bd6; --on-action: #ffffff; --field: #d8dfeb;
+      --hairline: #e5e9f2; --soft: #eef0ff; --success: #117a65; --success-wash: #e9f7f2;
+      --warning: #8f6300; --warning-wash: #fff6dd; --danger: #b93838; --danger-wash: #fff1f0;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --shadow: 0 18px 48px rgba(22, 31, 58, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); color: var(--text); background: var(--canvas); }
+    .doc { max-width: 52rem; margin: 0 auto; padding: 28px 20px 64px; }
+    .banner { font-size: 12px; color: var(--meta); border: 1px solid var(--hairline); background: #fff; border-radius: 12px; padding: 10px 12px; }
+    h1 { font-size: 1.25rem; }
+    h2 { font-size: 1rem; margin: 1.75rem 0 0.5rem; }
+    p.lead, td { color: var(--meta); }
+    a { color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; background: #fff; }
+    th, td { text-align: left; padding: 8px 10px; border: 1px solid var(--hairline); }
+    .specimen { margin: 12px 0 20px; padding: 18px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
+    label { display: block; font-size: 13px; font-weight: 600; }
+    input[type="text"] {
+      display: block; width: min(100%, 420px); height: 48px; margin-top: 6px; padding: 0 14px;
+      border: 1px solid var(--field); border-radius: 12px; font: inherit;
+    }
+    .primary {
+      height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--action);
+      color: var(--on-action); font: inherit; font-weight: 600;
+    }
+    .unready {
+      background: transparent; color: var(--text); border: 1px solid var(--field);
+    }
+    .quiet { color: var(--action); font-weight: 600; text-decoration: none; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .person { display: block; padding: 18px 20px; border-radius: 18px; background: var(--canvas); color: inherit; text-decoration: none; }
+    .person strong { display: block; font-size: 17px; }
+    .person small { color: var(--meta); font-size: 12px; }
+    .swatch { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 4px; vertical-align: middle; margin-right: 6px; border: 1px solid var(--hairline); }
+    .waiting { color: var(--meta); }
+    .choice { padding: 12px; border-radius: 12px; background: var(--warning-wash); }
+    :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main class="doc">
+    <p class="banner"><strong>Gate 2 specimen.</strong> Direction W (DEC-102). Tokens approved DEC-103. Not application code. <a href="direction-w.html">Gate 1 W</a></p>
+    <h1>PTS-C gallery</h1>
+    <p class="lead">S-10 and S-11 use the running workspace tokens. Direction N is not a source.</p>
+
+    <h2>PTS-C03 Search field + PTS-C02 primary</h2>
+    <div class="specimen">
+      <label>q<input type="text" value="Sam"></label>
+      <p><button class="primary" type="button">Search</button></p>
+    </div>
+
+    <h2>PTS-C04 Person result</h2>
+    <div class="specimen">
+      <a class="person" href="#"><strong>river</strong><small>Sam</small></a>
+    </div>
+
+    <h2>Empty</h2>
+    <div class="specimen"><p></p></div>
+
+    <h2>Pending</h2>
+    <div class="specimen"><p class="waiting" role="status">waiting</p></div>
+
+    <h2>PTS-C05 Visitor occurrence</h2>
+    <div class="specimen">
+      <strong>Office hours</strong>
+      <p>public · scheduled · river · Sam</p>
+      <p>13:00–14:00 Asia/Tokyo</p>
+    </div>
+
+    <h2>PTS-C02 unready Show range</h2>
+    <div class="specimen">
+      <p class="lead">Quiet face until both civil dates are present.</p>
+      <p><button class="primary unready" type="button">Show range</button></p>
+    </div>
+
+    <h2>Warning — choice_required unready (two instants)</h2>
+    <div class="specimen">
+      <div class="choice">
+        <p>choice_required</p>
+        <label><input type="radio" name="c"> 2026-03-08T06:30:00.000Z</label>
+        <label><input type="radio" name="c"> 2026-03-08T07:30:00.000Z</label>
+        <p><button class="primary unready" type="button">Submit choice</button></p>
+      </div>
+    </div>
+
+    <h2>Owner S-08 links (action color)</h2>
+    <div class="specimen">
+      <p class="links"><a class="quiet" href="#">Event</a><a class="quiet" href="#">Series</a><a class="quiet" href="#">This occurrence</a></p>
+    </div>
+
+    <h2>State extensions (required, not a second product look)</h2>
+    <table>
+      <tr><th>State</th><th>Token</th><th>On W?</th></tr>
+      <tr><td>Success hue</td><td><span class="swatch" style="background:#117a65"></span>#117a65 — words still required</td><td>Extension</td></tr>
+      <tr><td>Danger hue</td><td><span class="swatch" style="background:#b93838"></span>#b93838 — unused on S-10/S-11</td><td>Extension (S-08)</td></tr>
+      <tr><td>Disabled fill</td><td>None. Unready uses quiet/unready, not a grey fill</td><td>Extension</td></tr>
+      <tr><td>Error</td><td>result string in primary text; field border unchanged</td><td>Shown as words</td></tr>
+    </table>
+  </main>
+</body>
+</html>
