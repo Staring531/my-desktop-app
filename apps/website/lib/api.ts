@@ -13,16 +13,25 @@ export type Occurrence = {
   end?: string;
   originalStart?: string;
   instants?: string[];
+  username?: string;
+  nickname?: string | null;
 };
+
+export type SearchAccount = { username: string; nickname: string | null };
 
 export type ApiBody = {
   result: string;
+  nickname?: string | null;
+  email?: string;
+  timezone?: string;
+  owner?: boolean;
   conflicts?: Conflict[];
   continuesAfterWindow?: boolean;
   monthTypes?: string[];
   missingDates?: string[];
   instants?: string[];
   occurrences?: Occurrence[];
+  accounts?: SearchAccount[];
 };
 
 const FAILURES = new Set([
@@ -60,6 +69,19 @@ export async function sendJson(path: string, method: string, body?: unknown): Pr
   } catch {
     return { result: 'operation_failed' };
   }
+}
+
+const PROFILE_CHANGED = 'pt-profile-changed';
+
+export function notifyProfileChanged(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(PROFILE_CHANGED));
+  }
+}
+
+export function onProfileChanged(listener: () => void): () => void {
+  window.addEventListener(PROFILE_CHANGED, listener);
+  return () => window.removeEventListener(PROFILE_CHANGED, listener);
 }
 
 export function browserTimeZone(): string {

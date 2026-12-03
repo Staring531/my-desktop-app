@@ -1,67 +1,25 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { createProofCode } from '../results/secrets';
 
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('POST /api/registrations/verify', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-verify-'));
-  const port = 54332;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -73,22 +31,22 @@ describe('POST /api/registrations/verify', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('verifies a matching proof and creates one personal calendar', async () => {
     const code = await register(baseUrl, mail, 'vera', 'vera@example.com');
     const response = await post(baseUrl, '/api/registrations/verify', { code });
     expect(response).toEqual({ status: 200, body: { result: 'ok' } });
-    const account = await pool.query<{ verified_at: Date | null; calendars: number }>(
-      `SELECT accounts.verified_at, count(calendars.id)::int AS calendars
+    const account = await pool.query<{ verified_at: Date | null; calendars: number | string }>(
+      `SELECT accounts.verified_at, CAST(count(calendars.id) AS SIGNED) AS calendars
        FROM accounts
        LEFT JOIN calendars ON calendars.owner_account_id = accounts.id
        WHERE accounts.username = 'vera'
        GROUP BY accounts.verified_at`,
     );
     expect(account.rows[0]?.verified_at).not.toBeNull();
-    expect(account.rows[0]?.calendars).toBe(1);
+    expect(Number(account.rows[0]?.calendars)).toBe(1);
     const calendar = await pool.query<{ kind: string }>(
       `SELECT kind FROM calendars
        WHERE owner_account_id = (SELECT id FROM accounts WHERE username = 'vera')`,
@@ -121,11 +79,11 @@ describe('POST /api/registrations/verify', () => {
     expect(second.body).toEqual({ result: 'verification_rejected' });
     expect(JSON.stringify(second.body)).not.toContain(reused);
     expect(JSON.stringify(second.body)).not.toContain('reuse@example.com');
-    const calendars = await pool.query<{ count: number }>(
-      `SELECT count(*)::int AS count FROM calendars
+    const calendars = await pool.query<{ count: number | string }>(
+      `SELECT CAST(count(*) AS SIGNED) AS count FROM calendars
        WHERE owner_account_id = (SELECT id FROM accounts WHERE username = 'reuse')`,
     );
-    expect(calendars.rows[0]?.count).toBe(1);
+    expect(Number(calendars.rows[0]?.count)).toBe(1);
   });
 
   it('does not verify an account with a recovery proof', async () => {
@@ -140,15 +98,15 @@ describe('POST /api/registrations/verify', () => {
     expect(response).toEqual({ status: 400, body: { result: 'verification_rejected' } });
     expect(JSON.stringify(response.body)).not.toContain(proof.code);
     expect(JSON.stringify(response.body)).not.toContain('recover@example.com');
-    const account = await pool.query<{ verified_at: Date | null; calendars: number }>(
-      `SELECT accounts.verified_at, count(calendars.id)::int AS calendars
+    const account = await pool.query<{ verified_at: Date | null; calendars: number | string }>(
+      `SELECT accounts.verified_at, CAST(count(calendars.id) AS SIGNED) AS calendars
        FROM accounts
        LEFT JOIN calendars ON calendars.owner_account_id = accounts.id
        WHERE accounts.username = 'recover'
        GROUP BY accounts.verified_at`,
     );
     expect(account.rows[0]?.verified_at).toBeNull();
-    expect(account.rows[0]?.calendars).toBe(0);
+    expect(Number(account.rows[0]?.calendars)).toBe(0);
   });
 });
 

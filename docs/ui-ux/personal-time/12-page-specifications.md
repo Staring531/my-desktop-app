@@ -93,7 +93,7 @@ Shared behavior: the visual shell is defined by `05-visual-design.md`; the one-c
 ## S-09 Account
 
 - Actor and entry: the owner, from S-07 or S-08. Path `/account`. Flows F-04, F-09, F-10, and F-11.
-- Components: PT-C01, PT-C03 nickname and timezone, two PT-C02 primary buttons, quiet Log out, Calendar, and the delete control, PT-C10, PT-C09.
+- Components: PT-C01, PT-C03 nickname, PT-C11 timezone (DRAFT, added 2026-12-01), two PT-C02 primary buttons, quiet Log out, Calendar, and the delete control, PT-C10, PT-C09.
 - Nickname and timezone are separate regions. A nickname that is empty after outer trim clears the nickname. The page does not compute the display name. No email field and no session-length control are drawn.
 - Log out sends `DELETE /api/sessions/current` for this session only. A committed logout draws S-04 and does not keep account fields.
 - Delete account sends nothing until PT-C10. A committed deletion draws S-04 and does not offer a partial delete. A deletion that does not commit stays on S-09.

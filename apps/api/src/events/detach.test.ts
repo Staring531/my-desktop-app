@@ -1,68 +1,27 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext, hasWaitingLock } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { detachOwnedEvent, saveOwnedEvent } from './event.service';
 
-const require = createRequire(__filename);
 const now = new Date('2026-06-10T14:30:00.000Z');
 
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('detach one occurrence and delete the series', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-detach-'));
-  const port = 54343;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail, now: () => now }), {
       logger: false,
     });
@@ -82,7 +41,7 @@ describe('detach one occurrence and delete the series', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('keeps a detached occurrence after a series change and after series deletion', async () => {
@@ -154,7 +113,7 @@ describe('detach one occurrence and delete the series', () => {
     );
     await pool.query(
       `INSERT INTO series_absences (series_event_id, original_start_instant, civil_date)
-       VALUES ($1, '2026-06-04T13:00:00.000Z', '2026-06-04')`,
+       VALUES ($1, '2026-06-04 13:00:00.000', '2026-06-04')`,
       [seriesId],
     );
     expect(await send(baseUrl, 'DELETE', `/api/events/${seriesId}`, cookie)).toEqual({
@@ -342,17 +301,14 @@ async function idByTitle(pool: Pool, title: string): Promise<string> {
 
 async function count(pool: Pool, table: string): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    `SELECT count(*)::text AS count FROM ${table}`,
+    `SELECT CAST(count(*) AS CHAR) AS count FROM ${table}`,
   );
   return Number(result.rows[0]?.count ?? 0);
 }
 
 async function waitForRowLock(pool: Pool): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const locks = await pool.query(
-      "SELECT 1 FROM pg_locks WHERE NOT granted AND locktype IN ('tuple', 'transactionid') LIMIT 1",
-    );
-    if ((locks.rowCount ?? 0) > 0) {
+    if (await hasWaitingLock(pool)) {
       return;
     }
     await new Promise((resolve) => {

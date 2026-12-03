@@ -1,64 +1,21 @@
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Pool, PoolClient } from 'pg';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext, hasWaitingLock, isMailLockHeld } from '../db/test-mysql';
+import type { Pool, PoolClient } from '../db/types';
 import { runProofSend, type MailPort, type ProofMessage } from './protocol';
 
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('mail lock', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-mail-'));
-  const port = 54330;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-      await client.query('CREATE TABLE probe (id integer PRIMARY KEY, note text NOT NULL)');
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
+    await pool.query('CREATE TABLE probe (id INT NOT NULL PRIMARY KEY, note TEXT NOT NULL)');
   }, 120_000);
 
   afterAll(async () => {
-    await pool.end();
-    await postgres.stop();
+    await dispose();
   });
 
   it('writes nothing when the port cannot send, then asks again and can succeed', async () => {
@@ -126,6 +83,7 @@ describe('mail lock', () => {
     const first = send(firstClient, mail, firstLogs, 'ada@example.com');
     await waitUntil(() => sending);
     const second = send(secondClient, mail, [], 'bee@example.com');
+    expect(await isMailLockHeld(pool)).toBe(true);
     await waitForUngrantedLock(pool);
     release?.('rejected');
     const [leader, waiter] = await Promise.all([first, second]);
@@ -134,26 +92,30 @@ describe('mail lock', () => {
     expect(leader).toEqual({ status: 503, body: { result: 'send_failed' } });
     expect(waiter).toEqual({ status: 503, body: { result: 'send_failed' } });
     expect(await probeCount(pool)).toBe(0);
+    expect(await isMailLockHeld(pool)).toBe(false);
     expect(firstLogs.join('\n')).toContain('send failed');
     expect(firstLogs.join('\n')).not.toContain('ada@example.com');
     expect(firstLogs.join('\n')).not.toContain('bee@example.com');
   });
 
-  it('returns operation_failed after an accepted message when commit fails', async () => {
+  it('returns operation_failed after an accepted message when the write path fails', async () => {
+    // MySQL has no deferred constraint triggers, so the failure is injected after the
+    // provider has accepted the message but before COMMIT: the port writes a second row
+    // through the same transaction and a BEFORE INSERT trigger rejects it with SIGNAL.
     await pool.query(`
-      CREATE OR REPLACE FUNCTION probe_reject_commit() RETURNS trigger AS $$
+      CREATE TRIGGER probe_reject
+      BEFORE INSERT ON probe
+      FOR EACH ROW
       BEGIN
-        RAISE EXCEPTION 'provider failed for ada@example.com stack Error';
-      END $$ LANGUAGE plpgsql
-    `);
-    await pool.query(`
-      CREATE CONSTRAINT TRIGGER probe_reject
-      AFTER INSERT ON probe
-      DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW EXECUTE FUNCTION probe_reject_commit()
+        IF NEW.note = 'reject-on-commit' THEN
+          SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'provider failed for ada@example.com stack Error';
+        END IF;
+      END
     `);
     const logs: string[] = [];
     const client = await pool.connect();
+    let providerAccepted = false;
     try {
       const outcome = await send(
         client,
@@ -161,13 +123,16 @@ describe('mail lock', () => {
           canSend() {
             return Promise.resolve(true);
           },
-          sendProof() {
-            return Promise.resolve('accepted');
+          async sendProof() {
+            providerAccepted = true;
+            await client.query("INSERT INTO probe (id, note) VALUES (2, 'reject-on-commit')");
+            return 'accepted' as const;
           },
         },
         logs,
         'ada@example.com',
       );
+      expect(providerAccepted).toBe(true);
       expect(outcome).toEqual({ status: 500, body: { result: 'operation_failed' } });
       expect(JSON.stringify(outcome.body)).not.toContain('ada@example.com');
       expect(JSON.stringify(outcome.body)).not.toContain('stack');
@@ -175,7 +140,7 @@ describe('mail lock', () => {
       expect(await probeCount(pool)).toBe(0);
     } finally {
       client.release();
-      await pool.query('DROP TRIGGER probe_reject ON probe');
+      await pool.query('DROP TRIGGER probe_reject');
     }
   });
 });
@@ -203,7 +168,9 @@ function send(
 }
 
 async function probeCount(pool: Pool): Promise<number> {
-  const result = await pool.query<{ count: string }>('SELECT count(*)::text AS count FROM probe');
+  const result = await pool.query<{ count: string }>(
+    'SELECT CAST(count(*) AS CHAR) AS count FROM probe',
+  );
   return Number(result.rows[0]?.count ?? 0);
 }
 
@@ -219,10 +186,7 @@ async function waitUntil(ready: () => boolean): Promise<void> {
 
 async function waitForUngrantedLock(pool: Pool): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const locks = await pool.query(
-      "SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted LIMIT 1",
-    );
-    if ((locks.rowCount ?? 0) > 0) {
+    if (await hasWaitingLock(pool)) {
       return;
     }
     await delay(20);

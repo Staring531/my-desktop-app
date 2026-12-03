@@ -1,68 +1,27 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext, hasWaitingLock } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { deleteOwnedOccurrence, saveOwnedEvent } from './event.service';
 
-const require = createRequire(__filename);
 const now = new Date('2026-05-01T16:00:00.000Z');
 
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('delete one occurrence', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-absence-'));
-  const port = 54344;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail, now: () => now }), {
       logger: false,
     });
@@ -82,7 +41,7 @@ describe('delete one occurrence', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('keeps a deleted Wednesday absent after the series moves to Thursday', async () => {
@@ -101,7 +60,7 @@ describe('delete one occurrence', () => {
     expect(deleted.occurrences ?? []).toEqual([]);
     expect(JSON.stringify(deleted)).not.toContain('cancelled');
     const absence = await pool.query<{ civil_date: string; original_start_instant: Date }>(
-      `SELECT civil_date::text, original_start_instant FROM series_absences WHERE series_event_id = $1`,
+      `SELECT CAST(civil_date AS CHAR) AS civil_date, original_start_instant FROM series_absences WHERE series_event_id = $1`,
       [seriesId],
     );
     expect(absence.rows[0]?.civil_date).toBe('2026-05-06');
@@ -357,13 +316,15 @@ async function idByTitle(pool: Pool, title: string): Promise<string> {
 }
 
 async function eventCount(pool: Pool): Promise<number> {
-  const result = await pool.query<{ count: string }>('SELECT count(*)::text AS count FROM events');
+  const result = await pool.query<{ count: string }>(
+    'SELECT CAST(count(*) AS CHAR) AS count FROM events',
+  );
   return Number(result.rows[0]?.count ?? 0);
 }
 
 async function absenceCount(pool: Pool, seriesId: string): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    'SELECT count(*)::text AS count FROM series_absences WHERE series_event_id = $1',
+    'SELECT CAST(count(*) AS CHAR) AS count FROM series_absences WHERE series_event_id = $1',
     [seriesId],
   );
   return Number(result.rows[0]?.count ?? 0);
@@ -371,10 +332,7 @@ async function absenceCount(pool: Pool, seriesId: string): Promise<number> {
 
 async function waitForRowLock(pool: Pool): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const locks = await pool.query(
-      "SELECT 1 FROM pg_locks WHERE NOT granted AND locktype IN ('tuple', 'transactionid') LIMIT 1",
-    );
-    if ((locks.rowCount ?? 0) > 0) {
+    if (await hasWaitingLock(pool)) {
       return;
     }
     await new Promise((resolve) => {

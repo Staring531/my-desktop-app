@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Pool, PoolClient } from 'pg';
+import { acquireNamedLock, releaseNamedLock, usernameLockName } from '../db/locks';
+import type { Pool, PoolClient } from '../db/types';
 import { DATABASE_POOL } from '../db/pool-token';
 import { recordGeneratedTimes } from '../events/generated-time';
 import { loadSnapshot, occurrencesToFreeze } from '../events/expand';
@@ -17,6 +18,19 @@ export class AccountService {
     @Inject(DATABASE_POOL) private readonly pool: Pool,
     @Inject(EVENT_CLOCK) private readonly now: () => Date,
   ) {}
+
+  async read(cookieHeader: string | undefined): Promise<{
+    status: number;
+    body: { result: ResultName; nickname?: string | null; email?: string; timezone?: string };
+  }> {
+    const client = await this.pool.connect();
+    try {
+      const outcome = await readOwnedProfile(client, cookieHeader);
+      return { status: httpStatus[outcome.result], body: outcome.body };
+    } finally {
+      client.release();
+    }
+  }
 
   async changeTimezone(
     cookieHeader: string | undefined,
@@ -108,44 +122,91 @@ export async function deleteOwnedAccount(
       await client.query('ROLLBACK');
       return { result: 'account_gone', accountId: open.accountId };
     }
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))', [username]);
-    if (hooks.afterLock !== undefined) {
-      await hooks.afterLock();
+    const locked = await acquireNamedLock(client, usernameLockName(username));
+    if (!locked) {
+      await client.query('ROLLBACK');
+      return { result: 'operation_failed', accountId: open.accountId };
     }
-    await client.query(
-      `DELETE FROM series_freezes
-       WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
-      [open.accountId],
-    );
-    await client.query(
-      `DELETE FROM series_absences
-       WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
-      [open.accountId],
-    );
-    await client.query(
-      `DELETE FROM series_skip_rules
-       WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
-      [open.accountId],
-    );
-    await client.query(
-      `DELETE FROM series_choices
-       WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
-      [open.accountId],
-    );
-    await client.query('DELETE FROM events WHERE creator_account_id = $1', [open.accountId]);
-    await client.query('DELETE FROM calendars WHERE owner_account_id = $1', [open.accountId]);
-    await client.query('DELETE FROM accounts WHERE id = $1', [open.accountId]);
-    await client.query('INSERT INTO retired_usernames (username, retired_at) VALUES ($1, now())', [
-      username,
-    ]);
-    if (hooks.beforeCommit !== undefined) {
-      await hooks.beforeCommit();
+    try {
+      if (hooks.afterLock !== undefined) {
+        await hooks.afterLock();
+      }
+      await client.query(
+        `DELETE FROM series_freezes
+         WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
+        [open.accountId],
+      );
+      await client.query(
+        `DELETE FROM series_absences
+         WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
+        [open.accountId],
+      );
+      await client.query(
+        `DELETE FROM series_skip_rules
+         WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
+        [open.accountId],
+      );
+      await client.query(
+        `DELETE FROM series_choices
+         WHERE series_event_id IN (SELECT id FROM events WHERE creator_account_id = $1)`,
+        [open.accountId],
+      );
+      await client.query('DELETE FROM events WHERE creator_account_id = $1', [open.accountId]);
+      await client.query('DELETE FROM calendars WHERE owner_account_id = $1', [open.accountId]);
+      await client.query('DELETE FROM accounts WHERE id = $1', [open.accountId]);
+      await client.query(
+        'INSERT INTO retired_usernames (username, retired_at) VALUES ($1, NOW(3))',
+        [username],
+      );
+      if (hooks.beforeCommit !== undefined) {
+        await hooks.beforeCommit();
+      }
+      await client.query('COMMIT');
+      return { result: 'ok', accountId: open.accountId };
+    } finally {
+      await releaseNamedLock(client, usernameLockName(username));
     }
-    await client.query('COMMIT');
-    return { result: 'ok', accountId: open.accountId };
   } catch {
     await rollbackQuietly(client);
     return { result: 'operation_failed' };
+  }
+}
+
+export async function readOwnedProfile(
+  client: PoolClient,
+  cookieHeader: string | undefined,
+): Promise<{
+  result: ResultName;
+  body: { result: ResultName; nickname?: string | null; email?: string; timezone?: string };
+}> {
+  const presented = readPresentedSession(cookieHeader);
+  if (presented === undefined) {
+    return { result: 'logged_out', body: resultBody('logged_out') };
+  }
+  try {
+    await client.query('BEGIN');
+    const open = await lockOpenSession(client, presented.sessionId, presented.secret);
+    if (open === undefined) {
+      await client.query('ROLLBACK');
+      return { result: 'logged_out', body: resultBody('logged_out') };
+    }
+    const account = await client.query<{
+      nickname: string | null;
+      email: string;
+      timezone: string;
+    }>('SELECT nickname, email, timezone FROM accounts WHERE id = $1', [open.accountId]);
+    await client.query('COMMIT');
+    const row = account.rows[0];
+    if (row === undefined) {
+      return { result: 'account_gone', body: resultBody('account_gone') };
+    }
+    return {
+      result: 'ok',
+      body: { result: 'ok', nickname: row.nickname, email: row.email, timezone: row.timezone },
+    };
+  } catch {
+    await rollbackQuietly(client);
+    return { result: 'operation_failed', body: resultBody('operation_failed') };
   }
 }
 
@@ -199,18 +260,20 @@ export async function changeOwnedTimezone(
     for (const series of snapshot.series) {
       const reached = occurrencesToFreeze(snapshot, series.id, now.toISOString());
       if (reached.length > 0) {
-        await client.query(
-          `INSERT INTO series_freezes (series_event_id, original_start_instant, start_instant, end_instant)
-           SELECT $1, original_start, start_instant, end_instant
-           FROM unnest($2::timestamptz[], $3::timestamptz[], $4::timestamptz[])
-             AS reached(original_start, start_instant, end_instant)
-           ON CONFLICT DO NOTHING`,
-          [
+        const values: unknown[] = [];
+        const rows = reached.map((occurrence) => {
+          values.push(
             series.id,
-            reached.map((occurrence) => occurrence.originalStart ?? occurrence.start),
-            reached.map((occurrence) => occurrence.start),
-            reached.map((occurrence) => occurrence.end),
-          ],
+            occurrence.originalStart ?? occurrence.start,
+            occurrence.start,
+            occurrence.end,
+          );
+          return '(?, ?, ?, ?)';
+        });
+        await client.query(
+          `INSERT IGNORE INTO series_freezes (series_event_id, original_start_instant, start_instant, end_instant)
+           VALUES ${rows.join(', ')}`,
+          values,
         );
       }
       const generated = {

@@ -1,68 +1,26 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
-
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
 
 type Conflict = { title: string; start: string; end: string };
 
 describe('event conflict warnings', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-conflicts-'));
-  const port = 54339;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -93,7 +51,7 @@ describe('event conflict warnings', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('lists another owned overlap and still saves', async () => {

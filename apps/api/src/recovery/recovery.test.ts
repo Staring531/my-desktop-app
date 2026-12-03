@@ -1,69 +1,27 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { createProofCode } from '../results/secrets';
 
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('POST /api/recoveries', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-recovery-'));
-  const port = 54335;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let memberId = '';
   let verificationCode = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -75,7 +33,7 @@ describe('POST /api/recoveries', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('returns one login failure while mail can send and stores a proof only for the verified account', async () => {
@@ -265,7 +223,7 @@ async function recoveryProofs(
     `SELECT superseded_at, used_at
      FROM proofs
      WHERE account_id = $1 AND purpose = 'recovery'
-     ORDER BY superseded_at NULLS LAST`,
+     ORDER BY superseded_at IS NULL, superseded_at`,
     [accountIdValue],
   );
   return result.rows;
@@ -289,7 +247,7 @@ async function endedAt(pool: Pool, sessionId: string): Promise<Date | null | und
 
 async function calendarCount(pool: Pool, accountIdValue: string): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    'SELECT count(*)::text AS count FROM calendars WHERE owner_account_id = $1',
+    'SELECT CAST(count(*) AS CHAR) AS count FROM calendars WHERE owner_account_id = $1',
     [accountIdValue],
   );
   return Number(result.rows[0]?.count ?? 0);

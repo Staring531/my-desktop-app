@@ -1,66 +1,24 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('series templates', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-series-'));
-  const port = 54340;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
   let cookie = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -78,7 +36,7 @@ describe('series templates', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('stores a weekly Wednesday, a daily template, and a past series', async () => {
@@ -264,7 +222,8 @@ type StoredSeries = {
 
 async function stored(pool: Pool, title: string): Promise<StoredSeries | undefined> {
   const result = await pool.query<StoredSeries>(
-    `SELECT repetition, anchor_date::text, local_start::text, local_end::text,
+    `SELECT repetition, CAST(anchor_date AS CHAR) AS anchor_date,
+            CAST(local_start AS CHAR) AS local_start, CAST(local_end AS CHAR) AS local_end,
             weekday, month_day, start_instant, end_instant
      FROM events WHERE title = $1`,
     [title],
@@ -280,6 +239,8 @@ async function idByTitle(pool: Pool, title: string): Promise<string> {
 }
 
 async function eventCount(pool: Pool): Promise<number> {
-  const result = await pool.query<{ count: string }>('SELECT count(*)::text AS count FROM events');
+  const result = await pool.query<{ count: string }>(
+    'SELECT CAST(count(*) AS CHAR) AS count FROM events',
+  );
   return Number(result.rows[0]?.count ?? 0);
 }

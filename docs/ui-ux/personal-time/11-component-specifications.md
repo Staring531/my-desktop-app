@@ -35,9 +35,9 @@ Before one returned instant is selected, that row's submit stays quiet and does 
 
 ## PT-C03 Text field
 
-Single line for username, email, password, nickname, proof code, title, location, and the IANA timezone name on S-09. Password is obscured and uses the same border and text. Multi-line for description, with the same border and text and a height that grows by body line height. The label sits outside the field.
+Single line for username, email, password, nickname, proof code, title, and location. Password is obscured and uses the same border and text. Multi-line for description, with the same border and text and a height that grows by body line height. The label sits outside the field.
 
-Registration does not show a timezone field. It sends the browser IANA name with the registration command. S-09 is where a later name is entered. There is no email-change field.
+Registration does not show a timezone field. It sends the browser IANA name with the registration command. S-09 chooses a later name with PT-C11. There is no email-change field.
 
 A failure does not clear the value. A shared failure does not switch one field's border to danger, because that would say which value failed. The field border stays `component.field.border`. The explanation, when one exists, is PT-C09.
 
@@ -106,6 +106,27 @@ The failure text does not include an email, a password, a proof code, a provider
 
 A region on S-08 or S-09, in the page flow. It uses the canvas background, a top hairline, and `component.page.text`. It is not a dialog and has no shadow. The first control is a quiet button that reveals the region and sends nothing. The revealed region names the action, then offers primary "Delete" and quiet "Cancel". Dismiss sends nothing and leaves the stored account or Event on screen. Until that primary Delete is activated, no delete is sent. If the command does not commit, PT-C09 appears and the stored record stays.
 
+## PT-C11 Select field
+
+- Status: DRAFT, READY FOR USER REVIEW. Added on 2026-12-01 at the user's direction. It replaces the native select that S-09 used for the timezone. It is not approved until the user approves it with the rendered evidence below.
+- Use: the IANA timezone name on S-09. The options are the browser's supported IANA names, sorted, plus the stored name when the browser list lacks it.
+- Anatomy: a visible label outside the field, a closed control, and a list. The closed control shows the current value and a chevron. It uses PT-C03's box: `component.field.height`, `component.field.radius`, `component.field.padding-inline`, `component.field.background`, `component.field.text`, `component.field.border`, `component.field.border-width`, and body type. The list sits in the page flow under the control and pushes the following content down. It is not an overlay and adds no layer. It uses the same border, radius, surface, and body type, shows at most six control heights, and scrolls inside itself.
+
+| State | Presentation |
+|---|---|
+| Default | Field box, current value, chevron down |
+| Hover | Border `semantic.color.action-primary`, as PT-C03 |
+| Focus-visible | The shared focus ring |
+| Open | Border `semantic.color.focus`, chevron up, list shown |
+| Active option | `semantic.color.accent-soft` wash on the option under the pointer or the keyboard |
+| Selected option | `component.row.selected-wash`, a leading bar of `component.row.selected-mark-width` in `component.row.selected-mark`, accent text at action weight |
+| Disabled, pending, error | N/A. A command in flight follows PT-C02. A failure is PT-C09 and does not change the field border, as PT-C03 |
+
+- Keyboard: Down or Up opens the list on the current value, then moves. Home and End move to the first and last option. Enter or Space chooses the active option and closes. Escape closes without a change. Tab closes. Typing letters jumps to the next name that starts with them. Enter on the closed control activates the region's primary button, as S-09 requires.
+- Accessibility: the closed control is a combobox named by the label. The list is a listbox with the same name. `aria-activedescendant` follows the active option while the list is open.
+- The control sends nothing by itself. Save timezone sends the chosen name.
+- Rendered evidence, 2026-12-01, local development server with a stubbed API body and a Chinese browser locale: `previews/screenshots/s09-timezone-open-narrow-641.png` (641 px, stacked layout) and `previews/screenshots/s09-timezone-open-wide-1280.png` (1280 px). Computed style of the closed control equals the Nickname field: 48 px high, 12 px radius, border `#d8dfeb`, 15 px type, 14 px inline padding, white surface. Contrast was not measured for this addition and is NOT RUN.
+
 ## Specimen gallery
 
 These specimens are for review of the system. They are not page layouts.
@@ -125,13 +146,15 @@ These specimens are for review of the system. They are not page layouts.
 | Continuation | Meta text that the repetition continues after 90 days, not inside the conflict list |
 | Choice submit before a selection | Quiet text, and it does not send |
 | Confirm step | The action name, primary "Delete", quiet "Cancel" |
+| Select field | Label "Timezone", closed control "Asia/Tokyo", and the open list with "Asia/Tokyo" selected |
 
 ## Trace
 
 | Component | Surfaces |
 |---|---|
 | PT-C01, PT-C02, PT-C09 | S-01 through S-09, for the commands that surface may send |
-| PT-C03 | S-01 through S-06, S-08, and the nickname and timezone fields on S-09 |
+| PT-C03 | S-01 through S-06, S-08, and the nickname field on S-09 |
+| PT-C11 | The timezone field on S-09 |
 | PT-C04 | S-07 |
 | PT-C05, PT-C06 visibility and repetition | S-08 |
 | PT-C06 generated choice, PT-C07, PT-C08 | S-07. Conflict rows of PT-C08 also appear on S-08 |

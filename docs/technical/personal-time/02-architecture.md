@@ -87,7 +87,8 @@ The server stores these concepts. Names match the PRD.
 | PRD area | Where this baseline places it |
 |---|---|
 | BR-P1 through BR-P12 | API rules and server store. Website displays the API result. |
-| BR-L1 through BR-L8 | Same API, after the first delivery. Not implemented in the first slice. |
+| BR-L1, BR-L2, BR-L3, BR-L9 | Next website delivery. Drafted in `docs/technical/personal-time/search/`. Not implemented in the first slice. |
+| BR-L4 through BR-L8 | Same API, still later. Not implemented in the first slice. |
 | AC-L13 | A later desktop client of this API. |
 | DEC-023, DEC-038 session length, DEC-079 | Remain open. No technical default may invent a password policy, proof lifetime, session length, or performance target. |
 

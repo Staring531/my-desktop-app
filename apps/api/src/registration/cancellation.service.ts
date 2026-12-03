@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from '../db/types';
 import { DATABASE_POOL } from '../db/pool-token';
 import { formatOperationLog } from '../results/log';
 import { httpStatus, resultBody, type ResultName } from '../results/results';

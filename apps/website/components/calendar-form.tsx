@@ -1,22 +1,43 @@
 'use client';
 
-import { useState } from 'react';
-import { sendJson, type ApiBody, type Occurrence } from '../lib/api';
+import { useEffect, useState } from 'react';
+import { browserTimeZone, sendJson, type ApiBody, type Occurrence } from '../lib/api';
+import { t } from '../lib/i18n';
 import { CommandButton, Page, Result, CalendarLinks, TextField } from './ui';
 
 export function CalendarForm() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [zone, setZone] = useState(browserTimeZone);
   const [phase, setPhase] = useState<'idle' | 'waiting' | 'done'>('idle');
   const [body, setBody] = useState<ApiBody | undefined>(undefined);
   const [selected, setSelected] = useState<Record<string, string>>({});
 
-  async function showRange() {
-    if (phase === 'waiting' || from === '' || to === '') {
+  useEffect(() => {
+    void sendJson('/api/account', 'GET').then((profile) => {
+      const timeZone = profile.timezone ?? browserTimeZone();
+      const range = defaultRange(timeZone);
+      setZone(timeZone);
+      setFrom(range.from);
+      setTo(range.to);
+      void showRange(range.from, range.to, timeZone);
+    });
+  }, []);
+
+  async function showRange(start = from, end = to, timeZone = zone) {
+    if (phase === 'waiting' || start === '' || end === '') {
       return;
     }
     setPhase('waiting');
-    const next = await sendJson(`/api/calendar?from=${from}&to=${to}`, 'GET');
+    const next = await sendJson(
+      `/api/calendar?from=${start.slice(0, 10)}&to=${end.slice(0, 10)}`,
+      'GET',
+    );
+    if (next.occurrences !== undefined) {
+      const fromMs = wallToUtc(start, timeZone);
+      const toMs = wallToUtc(end, timeZone);
+      next.occurrences = next.occurrences.filter((item) => overlaps(item, fromMs, toMs));
+    }
     setBody(next);
     setPhase('done');
   }
@@ -46,8 +67,8 @@ export function CalendarForm() {
     >
       <section className="calendar-toolbar" aria-label="Calendar date range">
         <div className="toolbar-copy">
-          <strong>View your dates</strong>
-          <span>Choose the range you want to see.</span>
+          <strong>{t('View your dates')}</strong>
+          <span>{t('Choose the range you want to see.')}</span>
         </div>
         <form
           className="date-range-form"
@@ -56,10 +77,10 @@ export function CalendarForm() {
             void showRange();
           }}
         >
-          <TextField label="From" value={from} onChange={setFrom} />
-          <TextField label="To" value={to} onChange={setTo} />
+          <TextField label={t('Start')} value={from} onChange={setFrom} type="datetime-local" />
+          <TextField label={t('End')} value={to} onChange={setTo} type="datetime-local" />
           <CommandButton variant={ready ? 'primary' : 'quiet'} type="submit">
-            Show range
+            {t('Show range')}
           </CommandButton>
         </form>
       </section>
@@ -68,7 +89,7 @@ export function CalendarForm() {
           <div className="day-heading">
             <h2>{group.date}</h2>
             <span>
-              {group.items.length} {group.items.length === 1 ? 'event' : 'events'}
+              {group.items.length} {t(group.items.length === 1 ? 'event' : 'events')}
             </span>
           </div>
           {group.items.map((occurrence) => (
@@ -89,8 +110,8 @@ export function CalendarForm() {
           <span className="empty-state-mark" aria-hidden="true">
             ◷
           </span>
-          <strong>No events in this range</strong>
-          <p>Try adjusting the dates above or add a new event.</p>
+          <strong>{t('No events in this range')}</strong>
+          <p>{t('Try adjusting the dates above or add a new event.')}</p>
         </div>
       ) : null}
       <Result phase={phase} {...(body === undefined ? {} : { body })} />
@@ -122,7 +143,7 @@ function OccurrenceCard({
         {occurrence.state === 'scheduled' ? (
           <>
             <span className="event-time-value">{occurrence.start}</span>
-            <span className="event-time-arrow">to</span>
+            <span className="event-time-arrow">{t('to')}</span>
             <span className="event-time-value">{occurrence.end}</span>
           </>
         ) : (
@@ -135,8 +156,10 @@ function OccurrenceCard({
         <div className="event-heading">
           <h3>{occurrence.title}</h3>
           <div className="event-chips">
-            <span className={`status-chip ${occurrence.visibility}`}>{occurrence.visibility}</span>
-            <span className={`status-chip ${occurrence.state}`}>{occurrence.state}</span>
+            <span className={`status-chip ${occurrence.visibility}`}>
+              {t(occurrence.visibility)}
+            </span>
+            <span className={`status-chip ${occurrence.state}`}>{t(occurrence.state)}</span>
           </div>
         </div>
         {occurrence.location === '' ? null : <p className="event-meta">{occurrence.location}</p>}
@@ -151,22 +174,22 @@ function OccurrenceCard({
             {series ? (
               <>
                 <a className="quiet-link" href={eventHref(occurrence, false)}>
-                  Edit series
+                  {t('Edit series')}
                 </a>
                 <a className="quiet-link" href={eventHref(occurrence, true)}>
-                  This occurrence
+                  {t('This occurrence')}
                 </a>
               </>
             ) : (
               <a className="quiet-link" href={eventHref(occurrence, false)}>
-                Edit event
+                {t('Edit event')}
               </a>
             )}
           </div>
         ) : null}
         {occurrence.state === 'choice_required' ? (
           <fieldset className="choice-panel">
-            <legend>Choose one of the returned times</legend>
+            <legend>{t('Choose one of the returned times')}</legend>
             <div className="choice-options">
               {occurrence.instants?.map((instant) => (
                 <label className="choice-option" key={instant}>
@@ -191,6 +214,33 @@ function OccurrenceCard({
       </div>
     </article>
   );
+}
+
+function defaultRange(timeZone: string): { from: string; to: string } {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const [year, month, day] = today.split('-').map(Number);
+  const end = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1));
+  end.setUTCDate(end.getUTCDate() + 7);
+  return { from: `${today}T00:00`, to: `${end.toISOString().slice(0, 10)}T00:00` };
+}
+
+function wallToUtc(local: string, timeZone: string): number {
+  const utc = new Date(`${local}:00Z`);
+  const utcWall = new Date(utc.toLocaleString('en-US', { timeZone: 'UTC' }));
+  const zoneWall = new Date(utc.toLocaleString('en-US', { timeZone }));
+  return utc.getTime() - (zoneWall.getTime() - utcWall.getTime());
+}
+
+function overlaps(occurrence: Occurrence, fromMs: number, toMs: number): boolean {
+  if (occurrence.start === undefined || occurrence.end === undefined) {
+    return true;
+  }
+  return Date.parse(occurrence.start) < toMs && Date.parse(occurrence.end) > fromMs;
 }
 
 function groups(occurrences: Occurrence[]): Array<{ date: string; items: Occurrence[] }> {

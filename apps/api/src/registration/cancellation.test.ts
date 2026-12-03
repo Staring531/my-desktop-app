@@ -1,67 +1,25 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext, hasWaitingLock } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { cancelRegistration } from './cancellation.service';
 import { verifyProof } from './verification.service';
 
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
 describe('POST /api/registrations/cancel', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-cancel-'));
-  const port = 54333;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -73,7 +31,7 @@ describe('POST /api/registrations/cancel', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('removes an unverified registration and allows that username and email again', async () => {
@@ -136,10 +94,10 @@ describe('POST /api/registrations/cancel', () => {
     );
     expect(after.rows).toEqual(before.rows);
     const calendars = await pool.query(
-      `SELECT count(*)::int AS count FROM calendars
+      `SELECT CAST(count(*) AS SIGNED) AS count FROM calendars
        WHERE owner_account_id = (SELECT id FROM accounts WHERE username = 'verified')`,
     );
-    expect(calendars.rows[0]?.count).toBe(1);
+    expect(Number(calendars.rows[0]?.count)).toBe(1);
   });
 
   it('lets a cancellation that commits first leave verification with no account', async () => {
@@ -163,14 +121,17 @@ describe('POST /api/registrations/cancel', () => {
       leader: 'verify',
     });
     expect(outcome).toEqual({ leader: 'ok', follower: 'cancellation_rejected' });
-    const account = await pool.query<{ verified: boolean; calendars: number }>(
-      `SELECT accounts.verified_at IS NOT NULL AS verified, count(calendars.id)::int AS calendars
+    const account = await pool.query<{ verified: number | string; calendars: number | string }>(
+      `SELECT accounts.verified_at IS NOT NULL AS verified, CAST(count(calendars.id) AS SIGNED) AS calendars
        FROM accounts
        LEFT JOIN calendars ON calendars.owner_account_id = accounts.id
        WHERE accounts.username = 'verify-first'
        GROUP BY accounts.verified_at`,
     );
-    expect(account.rows[0]).toEqual({ verified: true, calendars: 1 });
+    expect({
+      verified: Number(account.rows[0]?.verified) === 1,
+      calendars: Number(account.rows[0]?.calendars),
+    }).toEqual({ verified: true, calendars: 1 });
   });
 });
 
@@ -252,7 +213,7 @@ async function post(
 
 async function accountCount(pool: Pool, username: string): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    'SELECT count(*)::text AS count FROM accounts WHERE username = $1',
+    'SELECT CAST(count(*) AS CHAR) AS count FROM accounts WHERE username = $1',
     [username],
   );
   return Number(result.rows[0]?.count ?? 0);
@@ -260,10 +221,7 @@ async function accountCount(pool: Pool, username: string): Promise<number> {
 
 async function waitForRowLock(pool: Pool): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const locks = await pool.query(
-      "SELECT 1 FROM pg_locks WHERE NOT granted AND locktype IN ('tuple', 'transactionid') LIMIT 1",
-    );
-    if ((locks.rowCount ?? 0) > 0) {
+    if (await hasWaitingLock(pool)) {
       return;
     }
     await new Promise((resolve) => {

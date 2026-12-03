@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Temporal } from '@js-temporal/polyfill';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from '../db/types';
 import { DATABASE_POOL } from '../db/pool-token';
 
 export const EVENT_CLOCK = Symbol('EVENT_CLOCK');
@@ -292,9 +292,8 @@ export async function deleteOwnedOccurrence(
       await hooks.afterLock();
     }
     await client.query(
-      `INSERT INTO series_absences (series_event_id, original_start_instant, civil_date)
-       VALUES ($1, $2, $3)
-       ON CONFLICT DO NOTHING`,
+      `INSERT IGNORE INTO series_absences (series_event_id, original_start_instant, civil_date)
+       VALUES ($1, $2, $3)`,
       [eventId, originalStart, civilDateOf(originalStart, opened.timezone)],
     );
     if (hooks.beforeCommit !== undefined) {
@@ -672,7 +671,10 @@ async function freezeReachedOccurrences(
     weekday: number | null;
     month_day: number | null;
   }>(
-    `SELECT local_start::text, local_end::text, anchor_date::text, weekday, month_day
+    `SELECT DATE_FORMAT(local_start, '%H:%i') AS local_start,
+            DATE_FORMAT(local_end, '%H:%i') AS local_end,
+            DATE_FORMAT(anchor_date, '%Y-%m-%d') AS anchor_date,
+            weekday, month_day
      FROM events WHERE id = $1`,
     [eventId],
   );
@@ -695,18 +697,20 @@ async function freezeReachedOccurrences(
   if (reached.length === 0) {
     return;
   }
-  await client.query(
-    `INSERT INTO series_freezes (series_event_id, original_start_instant, start_instant, end_instant)
-     SELECT $1, original_start, start_instant, end_instant
-     FROM unnest($2::timestamptz[], $3::timestamptz[], $4::timestamptz[])
-       AS reached(original_start, start_instant, end_instant)
-     ON CONFLICT DO NOTHING`,
-    [
+  const values: unknown[] = [];
+  const rows = reached.map((occurrence) => {
+    values.push(
       eventId,
-      reached.map((occurrence) => occurrence.originalStart ?? occurrence.start),
-      reached.map((occurrence) => occurrence.start),
-      reached.map((occurrence) => occurrence.end),
-    ],
+      occurrence.originalStart ?? occurrence.start,
+      occurrence.start,
+      occurrence.end,
+    );
+    return '(?, ?, ?, ?)';
+  });
+  await client.query(
+    `INSERT IGNORE INTO series_freezes (series_event_id, original_start_instant, start_instant, end_instant)
+     VALUES ${rows.join(', ')}`,
+    values,
   );
 }
 

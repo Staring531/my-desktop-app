@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Direction N — Compact register — Gate 1 page set</title>
+  <style>
+    /* Preview sample hues. Not tokens. Not application CSS. */
+    :root {
+      --stone: #efece6;
+      --paper: #f7f4ee;
+      --ink: #1a1a18;
+      --muted: #5c5850;
+      --line: #d9d3c7;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: var(--sans); color: var(--ink); background: #2a2824; }
+    .preview-bar {
+      display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+      padding: 8px 16px; background: #2a2824; color: #b7b1a6; font-size: 12px;
+    }
+    .preview-bar a, .preview-bar button {
+      color: #fff; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: none;
+    }
+    .preview-bar button[aria-pressed="true"] { color: #f3e6c8; font-weight: 600; }
+    .preview-bar strong { color: #fff; }
+    .bar {
+      display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline;
+      padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--stone);
+    }
+    .bar strong { font-size: 14px; }
+    .bar nav { display: flex; flex-wrap: wrap; gap: 16px; margin-left: auto; }
+    .bar a { color: var(--ink); text-decoration: none; font-size: 13px; }
+    .bar a[aria-current="page"] { font-weight: 700; border-bottom: 1px solid var(--ink); }
+    .page { max-width: 36rem; margin: 0 auto; padding: 28px 20px 80px; background: var(--paper); min-height: calc(100vh - 80px); }
+    h1 { margin: 0; font-size: 20px; font-weight: 650; }
+    .lede { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .panel { display: none; }
+    .panel.is-on { display: block; }
+    label { display: block; margin-top: 22px; font-size: 12px; color: var(--muted); }
+    input[type="text"] {
+      display: block; width: 100%; height: 36px; margin-top: 4px; padding: 0; border: 0;
+      border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); font: inherit;
+    }
+    .go {
+      margin-top: 16px; height: 32px; padding: 0 12px; border: 1px solid var(--ink);
+      background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .go:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .rows { list-style: none; margin: 20px 0 0; padding: 0; }
+    .rows li { border-bottom: 1px solid var(--line); }
+    .rows a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+    .rows small { color: var(--muted); }
+    .empty { min-height: 2.5rem; margin: 20px 0; }
+    .waiting { margin: 16px 0; color: var(--muted); font-size: 13px; }
+    .tools { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin: 20px 0 8px; }
+    .zone { margin: 0 0 16px; color: var(--muted); font-size: 12px; }
+    .day { margin: 22px 0 0; padding-bottom: 4px; border-bottom: 1px solid var(--ink); font-size: 12px; font-weight: 650; letter-spacing: 0.04em; }
+    .occ { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .occ h2 { margin: 0; font-size: 15px; font-weight: 650; }
+    .meta { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .time { margin: 0; font-variant-numeric: tabular-nums; font-size: 13px; }
+    .choice { margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .result { margin: 20px 0; font-weight: 650; }
+    .unsigned { max-width: 36rem; margin: 0 auto; padding: 48px 20px; background: var(--paper); min-height: calc(100vh - 40px); }
+    @media (max-width: 640px) {
+      .tools, .occ { grid-template-columns: 1fr; }
+      .bar nav { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-bar">
+    <strong>Direction N — Compact register</strong>
+    <span>Sample hues · not tokens</span>
+    <a href="index.html">Index</a>
+    <a href="direction-w.html">Direction W</a>
+    <button type="button" data-go="search" aria-pressed="true">S-10 hits</button>
+    <button type="button" data-go="empty">S-10 empty</button>
+    <button type="button" data-go="nomatch">S-10 no-match</button>
+    <button type="button" data-go="waiting">Waiting</button>
+    <button type="button" data-go="visitor">S-11 visitor</button>
+    <button type="button" data-go="empty-range">Empty range</button>
+    <button type="button" data-go="owner">S-11 owner</button>
+    <button type="button" data-go="loggedout">logged_out</button>
+    <button type="button" data-go="notfound">not_found</button>
+  </div>
+
+  <div id="signed">
+    <header class="bar">
+      <strong>Personal Time</strong>
+      <nav aria-label="Workspace">
+        <a href="#">Calendar</a>
+        <a href="#" id="nav-search" aria-current="page">Search</a>
+        <a href="#">New event</a>
+        <a href="#">Account</a>
+      </nav>
+    </header>
+    <main class="page">
+      <section class="panel is-on" data-screen="search">
+        <h1>Search</h1>
+        <p class="lede">Whole username, else whole nickname. No email.</p>
+        <label>q<input type="text" value="Sam" readonly></label>
+        <button class="go" type="button">Search</button>
+        <ul class="rows">
+          <li><a href="#"><span>river</span><small>Sam</small></a></li>
+        </ul>
+      </section>
+      <section class="panel" data-screen="empty">
+        <h1>Search</h1>
+        <label>q<input type="text" value="" readonly></label>
+        <button class="go" type="button">Search</button>
+        <p class="empty"></p>
+      </section>
+      <section class="panel" data-screen="nomatch">
+        <h1>Search</h1>
+        <label>q<input type="text" value=" Sam " readonly></label>
+        <button class="go" type="button">Search</button>
+        <p class="empty"></p>
+      </section>
+      <section class="panel" data-screen="waiting">
+        <h1>Search</h1>
+        <label>q<input type="text" value="Sam" readonly></label>
+        <button class="go" type="button">Search</button>
+        <p class="waiting" role="status">waiting</p>
+      </section>
+      <section class="panel" data-screen="visitor">
+        <h1>river</h1>
+        <p class="lede">Public scheduled only. No writes on this calendar.</p>
+        <div class="tools">
+          <label>From<input type="text" value="2026-03-01" readonly></label>
+          <label>To<input type="text" value="2026-03-07" readonly></label>
+          <button class="go" type="button">Show range</button>
+        </div>
+        <p class="zone">timezone Asia/Tokyo</p>
+        <p class="day">2026-03-02</p>
+        <article class="occ">
+          <p class="time">13:00–14:00</p>
+          <div>
+            <h2>Office hours</h2>
+            <p class="meta">public · scheduled · river · Sam</p>
+            <p class="meta">location</p>
+            <p class="meta">Drop-in.</p>
+          </div>
+        </article>
+      </section>
+      <section class="panel" data-screen="empty-range">
+        <h1>river</h1>
+        <div class="tools">
+          <label>From<input type="text" value="2026-08-01" readonly></label>
+          <label>To<input type="text" value="2026-08-07" readonly></label>
+          <button class="go" type="button">Show range</button>
+        </div>
+        <p class="zone">timezone Asia/Tokyo</p>
+        <p class="empty"></p>
+      </section>
+      <section class="panel" data-screen="owner">
+        <h1>ada</h1>
+        <p class="lede">Your username address. Public and private.</p>
+        <div class="tools">
+          <label>From<input type="text" value="2026-03-01" readonly></label>
+          <label>To<input type="text" value="2026-03-07" readonly></label>
+          <button class="go" type="button">Show range</button>
+        </div>
+        <p class="zone">timezone America/New_York</p>
+        <p class="day">2026-03-02</p>
+        <article class="occ">
+          <p class="time">09:00–10:00</p>
+          <div>
+            <h2>Studio</h2>
+            <p class="meta">private · scheduled · ada</p>
+            <p class="meta"><a href="#">Event</a></p>
+          </div>
+        </article>
+        <p class="day">2026-03-08</p>
+        <article class="occ">
+          <p class="time">choice_required</p>
+          <div>
+            <h2>Standup</h2>
+            <p class="meta">public · ada</p>
+            <div class="choice">
+              <label><input type="radio" name="c" checked> 2026-03-08T06:30:00.000Z</label>
+              <label><input type="radio" name="c"> 2026-03-08T07:30:00.000Z</label>
+              <button class="go" type="button">Submit choice</button>
+            </div>
+          </div>
+        </article>
+        <p class="day">2026-03-09</p>
+        <article class="occ">
+          <p class="time">skipped</p>
+          <div>
+            <h2>Old note</h2>
+            <p class="meta">ada</p>
+          </div>
+        </article>
+      </section>
+      <section class="panel" data-screen="notfound">
+        <h1>gone-user</h1>
+        <p class="result">not_found</p>
+        <p class="lede">No Calendar and no Event.</p>
+      </section>
+    </main>
+  </div>
+
+  <div id="unsigned" class="unsigned" hidden>
+    <h1>Log in</h1>
+    <p class="result">logged_out</p>
+    <p class="lede">No Calendar, no Event, no account list.</p>
+  </div>
+
+  <script>
+    const signed = document.getElementById('signed');
+    const unsigned = document.getElementById('unsigned');
+    const panels = document.querySelectorAll('.panel');
+    const buttons = document.querySelectorAll('.preview-bar [data-go]');
+    const navSearch = document.getElementById('nav-search');
+    function show(id) {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === id)));
+      const out = id === 'loggedout';
+      unsigned.hidden = !out;
+      signed.hidden = out;
+      if (out) return;
+      panels.forEach((p) => p.classList.toggle('is-on', p.dataset.screen === id));
+      const onCal = id === 'visitor' || id === 'empty-range' || id === 'owner';
+      navSearch.setAttribute('aria-current', onCal ? 'false' : 'page');
+    }
+    buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.go)));
+  </script>
+</body>
+</html>

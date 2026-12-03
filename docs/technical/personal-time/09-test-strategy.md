@@ -6,6 +6,8 @@
 
 Tests assert the API result and the database rows. The website test checks that it shows the API body and does not calculate a second result. The desktop suite for `docs/product/04-prd.md` stays as it is and is not a test of this product.
 
+Website controls (added 2026-12-01 at the user's direction, under `docs/ui-ux/ENGINEERING-STANDARD.md` 1.3.0-draft sections 4.7, 4.8, and 6.9): every control that sends a command is operated on its rendered page, and the test asserts the request it sends. This includes the S-09 timezone control, which sends `PATCH /api/account/timezone`; the API timezone test does not cover it. A source check fails when `<select>`, `<textarea>`, or a non-radio `<input>` appears outside the field components in `apps/website/components/ui.tsx`. Radio inputs belong to PT-C06 Choice. These jsdom tests do not load the stylesheet, so they do not replace the rendered screenshots that visual acceptance requires.
+
 ## 1. First delivery
 
 | Criteria | What the test proves |

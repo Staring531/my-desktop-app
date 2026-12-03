@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { PoolClient } from 'pg';
+import { sqlInList } from '../db/sql';
+import type { PoolClient } from '../db/types';
 import { calendarWindow, resolveLocalClock, type CivilClock } from '../time/civil-time';
 import type { ConflictWarning } from './conflicts';
 
@@ -93,7 +94,10 @@ export async function loadSnapshot(
     month_day: number | null;
   }>(
     `SELECT id, repetition, title, location, description, visibility,
-            local_start::text, local_end::text, anchor_date::text, weekday, month_day
+            DATE_FORMAT(local_start, '%H:%i') AS local_start,
+            DATE_FORMAT(local_end, '%H:%i') AS local_end,
+            DATE_FORMAT(anchor_date, '%Y-%m-%d') AS anchor_date,
+            weekday, month_day
      FROM events
      WHERE creator_account_id = $1 AND repetition <> 'none'
      ORDER BY anchor_date, id`,
@@ -493,7 +497,7 @@ function overlaps(
   return sharedStart < sharedEnd;
 }
 
-function windowBounds(
+export function windowBounds(
   timeZone: string,
   first: string,
   last: string,
@@ -573,6 +577,7 @@ async function loadFacts(
   if (seriesIds.length === 0) {
     return { freezes: [], absences: [], skips: [], choices: [] };
   }
+  const seriesIn = sqlInList(seriesIds);
   const freezes = await client.query<{
     series_event_id: string;
     original_start_instant: Date;
@@ -580,13 +585,13 @@ async function loadFacts(
     end_instant: Date;
   }>(
     `SELECT series_event_id, original_start_instant, start_instant, end_instant
-     FROM series_freezes WHERE series_event_id = ANY($1::uuid[])`,
-    [seriesIds],
+     FROM series_freezes WHERE series_event_id IN (${seriesIn.placeholders})`,
+    seriesIn.params,
   );
   const absences = await client.query<{ series_event_id: string; civil_date: string }>(
-    `SELECT series_event_id, civil_date::text
-     FROM series_absences WHERE series_event_id = ANY($1::uuid[])`,
-    [seriesIds],
+    `SELECT series_event_id, DATE_FORMAT(civil_date, '%Y-%m-%d') AS civil_date
+     FROM series_absences WHERE series_event_id IN (${seriesIn.placeholders})`,
+    seriesIn.params,
   );
   const skips = await client.query<{
     series_event_id: string;
@@ -594,9 +599,11 @@ async function loadFacts(
     local_start: string;
     local_end: string;
   }>(
-    `SELECT series_event_id, timezone, local_start::text, local_end::text
-     FROM series_skip_rules WHERE series_event_id = ANY($1::uuid[])`,
-    [seriesIds],
+    `SELECT series_event_id, timezone,
+            DATE_FORMAT(local_start, '%H:%i') AS local_start,
+            DATE_FORMAT(local_end, '%H:%i') AS local_end
+     FROM series_skip_rules WHERE series_event_id IN (${seriesIn.placeholders})`,
+    seriesIn.params,
   );
   const choices = await client.query<{
     series_event_id: string;
@@ -605,9 +612,10 @@ async function loadFacts(
     later_instant: Date;
     chosen_instant: Date | null;
   }>(
-    `SELECT series_event_id, civil_date::text, earlier_instant, later_instant, chosen_instant
-     FROM series_choices WHERE series_event_id = ANY($1::uuid[])`,
-    [seriesIds],
+    `SELECT series_event_id, DATE_FORMAT(civil_date, '%Y-%m-%d') AS civil_date,
+            earlier_instant, later_instant, chosen_instant
+     FROM series_choices WHERE series_event_id IN (${seriesIn.placeholders})`,
+    seriesIn.params,
   );
   return {
     freezes: freezes.rows.map((row) => ({

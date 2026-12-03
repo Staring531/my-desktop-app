@@ -1,87 +1,30 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from '../db/types';
 import { changeOwnedTimezone, deleteOwnedAccount } from '../account/account.service';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext, hasWaitingLock } from '../db/test-mysql';
 import { deleteOwnedOccurrence, detachOwnedEvent, saveOwnedEvent } from '../events/event.service';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { cancelRegistration } from '../registration/cancellation.service';
 import { verifyProof } from '../registration/verification.service';
 import { completeRecovery, startRecovery } from '../recovery/recovery.service';
 
-const require = createRequire(__filename);
 const now = new Date('2026-06-10T14:30:00.000Z');
 
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
-
-async function startRaceDatabase(): Promise<{
-  connectionString: string;
-  stop: () => Promise<void>;
-}> {
-  const configured = process.env.DATABASE_URL;
-  if (configured !== undefined && configured !== '') {
-    return { connectionString: configured, stop: async () => {} };
-  }
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-races-'));
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port: 54348,
-    persistent: false,
-  });
-  await postgres.initialise();
-  await postgres.start();
-  await postgres.createDatabase('personal_time');
-  return {
-    connectionString: 'postgresql://postgres:postgres@127.0.0.1:54348/personal_time',
-    stop: () => postgres.stop(),
-  };
-}
-
-describe('PostgreSQL race suite', () => {
+describe('MySQL race suite', () => {
   const mail = new RecordingMail();
   let pool: Pool;
   let app: INestApplication;
   let baseUrl = '';
-  let stopDatabase: () => Promise<void> = async () => {};
+  let dispose: () => Promise<void> = async () => {};
 
   beforeAll(async () => {
-    const database = await startRaceDatabase();
-    stopDatabase = database.stop;
-    pool = createPersonalTimePool(database.connectionString);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail, now: () => now }), {
       logger: false,
     });
@@ -95,7 +38,7 @@ describe('PostgreSQL race suite', () => {
 
   afterAll(async () => {
     await app.close();
-    await stopDatabase();
+    await dispose();
   });
 
   it('stores the last committed save and leaves a rolled-back save unwritten', async () => {
@@ -294,11 +237,11 @@ describe('PostgreSQL race suite', () => {
     expect(raced.leader.body.result).toBe('ok');
     expect(raced.follower).toBe('ok');
     expect((await eventRow(pool, staysId)).title).toBe('Stays edited');
-    const ended = await pool.query<{ ended: boolean }>(
+    const ended = await pool.query<{ ended: number | string }>(
       `SELECT ended_at IS NOT NULL AS ended FROM sessions
        WHERE account_id = (SELECT id FROM accounts WHERE email = 'recover-kept@example.com')`,
     );
-    expect(ended.rows.every((row) => row.ended)).toBe(true);
+    expect(ended.rows.every((row) => Number(row.ended) === 1)).toBe(true);
   });
 
   it('lets verification or cancellation win when it commits first', async () => {
@@ -511,16 +454,22 @@ describe('PostgreSQL race suite', () => {
     });
     expect(raced.leader).toBe('login_rejected');
     expect(raced.follower).toBe('login_rejected');
-    const proofs = await pool.query<{ usable: number; superseded: number }>(
+    const proofs = await pool.query<{
+      usable: number | string | null;
+      superseded: number | string | null;
+    }>(
       `SELECT
-         count(*) FILTER (WHERE used_at IS NULL AND superseded_at IS NULL)::int AS usable,
-         count(*) FILTER (WHERE superseded_at IS NOT NULL)::int AS superseded
+         CAST(SUM(CASE WHEN used_at IS NULL AND superseded_at IS NULL THEN 1 ELSE 0 END) AS SIGNED) AS usable,
+         CAST(SUM(CASE WHEN superseded_at IS NOT NULL THEN 1 ELSE 0 END) AS SIGNED) AS superseded
        FROM proofs
        WHERE purpose = 'recovery'
          AND account_id = (SELECT id FROM accounts WHERE email = $1)`,
       [email],
     );
-    expect(proofs.rows[0]).toEqual({ usable: 1, superseded: 1 });
+    expect({
+      usable: Number(proofs.rows[0]?.usable),
+      superseded: Number(proofs.rows[0]?.superseded),
+    }).toEqual({ usable: 1, superseded: 1 });
   });
 
   it('freezes the template and timezone that each transaction locked', async () => {
@@ -742,15 +691,19 @@ async function retired(pool: Pool, username: string): Promise<boolean> {
 }
 
 async function accountState(pool: Pool, username: string) {
-  const result = await pool.query<{ verified: boolean; calendars: number }>(
-    `SELECT accounts.verified_at IS NOT NULL AS verified, count(calendars.id)::int AS calendars
+  const result = await pool.query<{ verified: number | string; calendars: number | string }>(
+    `SELECT accounts.verified_at IS NOT NULL AS verified, CAST(count(calendars.id) AS SIGNED) AS calendars
      FROM accounts
      LEFT JOIN calendars ON calendars.owner_account_id = accounts.id
      WHERE accounts.username = $1
      GROUP BY accounts.verified_at`,
     [username],
   );
-  return result.rows[0] ?? { verified: false, calendars: 0 };
+  const row = result.rows[0];
+  return {
+    verified: row === undefined ? false : Number(row.verified) === 1,
+    calendars: row === undefined ? 0 : Number(row.calendars),
+  };
 }
 
 async function detached(pool: Pool, title: string) {
@@ -773,7 +726,7 @@ async function detached(pool: Pool, title: string) {
 
 async function localStart(pool: Pool, id: string): Promise<string> {
   const result = await pool.query<{ local_start: string }>(
-    'SELECT local_start::text FROM events WHERE id = $1',
+    'SELECT CAST(local_start AS CHAR) AS local_start FROM events WHERE id = $1',
     [id],
   );
   return result.rows[0]?.local_start ?? '';
@@ -807,12 +760,7 @@ async function freezeStarts(pool: Pool, seriesId: string): Promise<string[]> {
 
 async function waitForLock(pool: Pool): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const locks = await pool.query(
-      `SELECT 1 FROM pg_locks
-       WHERE NOT granted AND locktype IN ('tuple', 'transactionid', 'advisory')
-       LIMIT 1`,
-    );
-    if ((locks.rowCount ?? 0) > 0) {
+    if (await hasWaitingLock(pool)) {
       return;
     }
     await new Promise((resolve) => {

@@ -1,24 +1,22 @@
 # Electron Runtime Verification
 
-- Status: Supplemental implementation verification.
-- Baseline: `main` commit `75bc717`.
-- The smoke test exercises the built Electron application under a virtual display using Node.js built-ins and Chromium DevTools Protocol. It adds no npm dependency.
+- Status: Personal Time desktop shell smoke (DEC-092 / PTD-007).
+- Script: `apps/desktop/scripts/electron-runtime-smoke.mjs`.
+- Uses Node built-ins and Chromium DevTools Protocol. Adds no npm dependency.
 
 ## Covered
 
-1. Built renderer startup and preload bridge exposure.
-2. Empty bind validation in the real renderer.
-3. Bind and create-team IPC to the main process.
-4. One event save and persistence in an isolated userData directory.
-5. Opening a second unbound BrowserWindow.
-6. A second Electron process losing the single-instance lock and displaying the writer notice.
-7. Restarting the application and reloading the persisted team and event.
+1. Built Electron app loads `WEBSITE_ORIGIN` (fixture HTTP origin).
+2. Loaded page has `window.desktop` undefined (no preload bridge).
+3. Second process loses the single-instance lock and exits.
+4. Failed first load shows Soft Signal DS-01 (“The website could not be opened.”), not an API `result`.
 
 ## Not covered
 
-- Installer generation, signing, installation/uninstallation, or updates.
-- Native macOS and Windows behavior.
-- Screenshot diff or certified contrast measurements.
+- AC-L13 cross-client Calendar/Event parity (see `personal-time-desktop-verification.md`; NOT RUN without website+API).
+- Installer generation, signing, updates.
+- Native macOS/Windows packaging behavior.
+- Screenshot diff or certified contrast of the running shell.
 - Production deployment or release.
 
-A passing smoke test is runtime evidence, not installer acceptance.
+A passing smoke test is runtime evidence for the shell path, not installer acceptance.

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from '../db/types';
 import { DATABASE_POOL } from '../db/pool-token';
 import { formatOperationLog } from '../results/log';
 import { httpStatus, resultBody, type ResultName } from '../results/results';
@@ -30,13 +30,18 @@ export async function verifyProof(
 ): Promise<ResultName> {
   try {
     await client.query('BEGIN');
-    const proofs = await client.query<{ id: string; account_id: string; code_hash: string }>(
-      `SELECT id, account_id, code_hash
+    const proofs = await client.query<{
+      id: string;
+      account_id: string;
+      code_hash: string;
+      sent_at: Date;
+    }>(
+      `SELECT id, account_id, code_hash, sent_at
        FROM proofs
        WHERE purpose = 'verification' AND used_at IS NULL AND superseded_at IS NULL`,
     );
     const match = proofs.rows.find((row) => proofCodeMatches(code, row.code_hash));
-    if (match === undefined) {
+    if (match === undefined || !verificationProofCurrent(new Date(match.sent_at), new Date())) {
       await client.query('ROLLBACK');
       return 'verification_rejected';
     }
@@ -62,8 +67,10 @@ export async function verifyProof(
     if (afterLock !== undefined) {
       await afterLock();
     }
-    await client.query('UPDATE accounts SET verified_at = now() WHERE id = $1', [match.account_id]);
-    await client.query('UPDATE proofs SET used_at = now() WHERE id = $1', [match.id]);
+    await client.query('UPDATE accounts SET verified_at = NOW(3) WHERE id = $1', [
+      match.account_id,
+    ]);
+    await client.query('UPDATE proofs SET used_at = NOW(3) WHERE id = $1', [match.id]);
     await client.query(
       `INSERT INTO calendars (id, owner_account_id, kind) VALUES ($1, $2, 'personal')`,
       [randomUUID(), match.account_id],
@@ -74,6 +81,18 @@ export async function verifyProof(
     await rollbackQuietly(client);
     return 'operation_failed';
   }
+}
+
+export const VERIFICATION_PROOF_MS = 10 * 60 * 1000;
+
+export const VERIFICATION_RESEND_MS = 60 * 1000;
+
+export function verificationProofCurrent(sentAt: Date, now: Date): boolean {
+  return now.getTime() - sentAt.getTime() <= VERIFICATION_PROOF_MS;
+}
+
+export function verificationResendReady(sentAt: Date, now: Date): boolean {
+  return now.getTime() - sentAt.getTime() >= VERIFICATION_RESEND_MS;
 }
 
 function parseProofCode(body: unknown): string | undefined {

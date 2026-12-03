@@ -19,7 +19,7 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 
 | ID | Topic | Status | Related area | Notes |
 |---|---|---|---|---|
-| DEC-001 | Version 1 manages schedule events for a small team | CONFIRMED | Product | Not activity registration or incident management |
+| DEC-001 | Version 1 manages schedule events for a small team | CONFIRMED | Product | Desktop product retired by DEC-083 |
 | DEC-002 | First job is viewing busy/free from each member's own events | CONFIRMED | Job | Full event content is visible for team-visible events |
 | DEC-003 | Visibility, edit rights, and required save fields | CONFIRMED | Events | Creator owns edit; visibility must be chosen |
 | DEC-004 | One roster, one maintainer, and succession | CONFIRMED | Membership | Role cannot be vacant while members remain |
@@ -31,17 +31,17 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 | DEC-010 | Accepted baseline is the PRD source | CONFIRMED | Baseline | PRD remains READY FOR USER REVIEW |
 | DEC-011 | User approves PRD version 0.1 draft | CONFIRMED | Approval | PRD status is APPROVED |
 | DEC-012 | Personal time management for individual consumers | CONFIRMED | Product | Does not supersede DEC-001 |
-| DEC-013 | Delivery order for the new product direction | CONFIRMED | Scope | Desktop follows discovery and teams |
+| DEC-013 | Delivery order for the new product direction | CONFIRMED | Scope | Desktop-last order replaced by DEC-083; search slice split by DEC-094 |
 | DEC-014 | Calendar and Event are different objects | CONFIRMED | Model | Schedule is not the name of either |
 | DEC-015 | Username, nickname, and email login | CONFIRMED | Identity | Email stays private |
-| DEC-016 | Phase 1 personal calendar audience | CONFIRMED | Visibility | Other users cannot open it yet |
+| DEC-016 | Phase 1 personal calendar audience | CONFIRMED | Visibility | First website delivery unchanged; public viewing starts in DEC-094 |
 | DEC-017 | Event fields, visibility, and public content | CONFIRMED | Events | New events default to private |
 | DEC-018 | Calendar timezone | CONFIRMED | Time | One zone per user |
 | DEC-019 | Daily, weekly, and monthly recurrence | CONFIRMED | Time | No all-day events |
 | DEC-020 | Conflict warnings | CONFIRMED | Events | Warning does not block saving |
 | DEC-021 | Teams and the single team calendar | CONFIRMED | Membership | Confirmed, not in the first delivery |
 | DEC-022 | Account deletion and identity reuse | CONFIRMED | Identity | Username is not reassigned |
-| DEC-023 | Remaining registration details | OPEN | Identity | Not a requirement |
+| DEC-023 | Remaining registration details | OPEN | Identity | Lifetime decided by DEC-093; other items open |
 | DEC-024 | Cancel an unverified registration | CONFIRMED | Identity | Releases username and email |
 | DEC-025 | Login failure reveals nothing | CONFIRMED | Identity | One result for three failures |
 | DEC-026 | Password recovery for a verified account | CONFIRMED | Identity | Old password stops working |
@@ -101,6 +101,33 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 | DEC-080 | Personal time PRD approved | CONFIRMED | Approval | `06-prd-personal-time.md` version 0.1 |
 | DEC-081 | A proof that cannot be sent | CONFIRMED | Identity | Registration or recovery start is not stored |
 | DEC-082 | Who sees a failed send | CONFIRMED | Identity | Every attempt while mail cannot be sent |
+| DEC-083 | Desktop matches the current personal-time website | CONFIRMED | Scope | Team busy/free desktop is retired |
+| DEC-084 | User approves the desktop PRD revision | CONFIRMED | Approval | Section 2A of the personal-time PRD |
+| DEC-085 | User approves the personal-time desktop technical design | CONFIRMED | Approval | TD-PT-4 package |
+| DEC-086 | User confirms the personal-time desktop implementation plan | CONFIRMED | Approval | PTD-001 through PTD-010 |
+| DEC-087 | Desktop UI/UX Stage 0 and page-reuse deviation | CONFIRMED | UI/UX | Shell-only; S-01–S-09 inherited |
+| DEC-088 | Desktop UI/UX Stage 1 structural baseline | CONFIRMED | UI/UX | DS-01 / DS-02 / DS-03; pages inherited |
+| DEC-089 | Desktop UI/UX Gate 1 Soft Signal | CONFIRMED | UI/UX | Brief + Direction B DS-01 |
+| DEC-090 | Desktop UI/UX Gate 2 Soft Signal tokens | CONFIRMED | UI/UX | Tokens, state matrix, PTD-C01–C03 |
+| DEC-091 | Desktop UI/UX Stage 8 readiness + PTD-005 delta | CONFIRMED | UI/UX | Soft Signal shell; plan presentation |
+| DEC-092 | Desktop coding authorization PTD-001–010 | CONFIRMED | Implementation | Personal-time Electron shell |
+| DEC-093 | Acceptance rules for registration, login, language, and time | CONFIRMED | Identity | Recorded only; no code change |
+| DEC-094 | Next website delivery is search and public Calendar | CONFIRMED | Scope | Sharing links and teams stay later; no code |
+| DEC-095 | User approves the next-website-delivery PRD wording | CONFIRMED | Approval | Section 2 split, BR-L9, AC-L14, AC-L15 |
+| DEC-096 | One search: username match wins, else nickname | CONFIRMED | Search | TDR-REV-001 option B |
+| DEC-097 | Visitor date range uses viewer timezone overlap | CONFIRMED | Time | TDR-REV-002 option A |
+| DEC-098 | User approves search-slice Technical Design | CONFIRMED | Approval | docs/technical/personal-time/search/ |
+| DEC-099 | User confirms search-slice implementation plan | CONFIRMED | Approval | PTS-001 through PTS-010 |
+| DEC-100 | User accepts search-slice Stage 1 structural baseline | CONFIRMED | UI/UX | S-10, S-11, F-S01–F-S05, Search nav |
+| DEC-101 | User confirms search-slice visual brief | CONFIRMED | UI/UX | 09-visual-references.md §2 |
+| DEC-102 | User approves search-slice Gate 1 Direction W | CONFIRMED | UI/UX | Signed workspace page set |
+| DEC-103 | User approves search-slice Gate 2 tokens | CONFIRMED | UI/UX | Tokens, state matrix, PTS-C01–C06 |
+| DEC-104 | User accepts search-slice Stage 4 wireframes | CONFIRMED | UI/UX | 04-wireframes, 12-page-specifications |
+| DEC-105 | User accepts search-slice Stage 5 hi-fi and interactions | CONFIRMED | UI/UX | 05-visual-design, 06-interaction-specifications |
+| DEC-106 | Keep inherited search-slice field edge until DEC-079 | CONFIRMED | UI/UX | UX-PTS-REV-003; 1.34:1 FAIL tracked |
+| DEC-107 | No-match “q as entered” caption is specimen-only | CONFIRMED | UI/UX | UX-PTS-REV-014 |
+| DEC-108 | Search-slice UI/UX Stage 8 readiness and plan delta | CONFIRMED | Approval | Stage 8 + PTS-006–009 chrome/visual delta |
+| DEC-109 | Search-slice coding authorization PTS-001–010 | CONFIRMED | Implementation | Website search and username Calendar |
 
 ## DEC-001 — Version 1 manages schedule events for a small team
 
@@ -118,8 +145,8 @@ Only `CONFIRMED` decisions may be treated as approved product requirements.
 - **Final business rule:** Version 1 manages schedule events for one small team. Activity registration and incident management are outside this version.
 - **Rationale:** User selected those options.
 - **Consequences / scope impact:** Shared-meeting booking and shift assignment were not selected as the first job.
-- **Related decisions:** DEC-002, DEC-010
-- **Change history:** None.
+- **Related decisions:** DEC-002, DEC-010, DEC-083
+- **Change history:** DEC-083 retires this decision as the desktop product. The 2026-11-19 rule remains the historical record.
 
 ## DEC-002 — First job is viewing busy/free from each member's own events
 
@@ -295,7 +322,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user explicitly confirmed this positioning for the new discovery.
 - **Consequences / scope impact:** DEC-001 and DEC-002 remain the history of the earlier small-team busy/free product. They are not the requirements of this direction.
 - **Related decisions:** DEC-013, DEC-001, DEC-002
-- **Change history:** None. This record does not mark DEC-001 or DEC-002 superseded.
+- **Change history:** DEC-083 retires the desktop team busy/free product. This record's separation of the two directions remains the history before that retirement.
 
 ## DEC-013 — Delivery order for the new product direction
 
@@ -313,7 +340,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected A.
 - **Consequences / scope impact:** The user had earlier called the desktop app the second phase. Under this choice, search and teams sit between the first browser-server delivery and the desktop app. Team rules in DEC-021 are confirmed and are not part of the first delivery.
 - **Related decisions:** DEC-012, DEC-016, DEC-021
-- **Change history:** None.
+- **Change history:** DEC-083 replaces the rule that the desktop app is last and comes after search and teams. Search, sharing, and teams stay after the first website delivery. DEC-094 splits that later website work: the next website delivery is search and the username personal calendar page; sharing links and teams remain after that.
 
 ## DEC-014 — Calendar and Event are different objects
 
@@ -366,7 +393,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected A.
 - **Consequences / scope impact:** Full public content is defined by DEC-017. The first delivery records visibility before other users have a way to open the Calendar.
 - **Related decisions:** DEC-013, DEC-014, DEC-017
-- **Change history:** None.
+- **Change history:** DEC-094 starts public viewing in the next website delivery. The first website delivery still follows this rule: another logged-in user cannot open the personal Calendar.
 
 ## DEC-017 — Event fields, visibility, and public content
 
@@ -494,11 +521,11 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Options considered:** None. These items were left open so they would not block the confirmed baseline.
 - **Assistant recommendation:** Leave them OPEN.
 - **User's choice:** None yet.
-- **Final business rule:** None. Username characters and length, password rules, verification-message lifetime, recovery-proof lifetime, and whether a user can change the account email are unresolved. They are not requirements.
+- **Final business rule:** None for the items that remain open. Username characters and length, password rules, recovery-proof lifetime, and whether a user can change the account email are unresolved. They are not requirements. The verification-message lifetime is decided by DEC-093.
 - **Rationale:** The user authorized recording the confirmed decisions. These details were identified as remaining and not blocking.
 - **Consequences / scope impact:** A later confirmation can replace this OPEN record without changing DEC-015.
 - **Related decisions:** DEC-015, DEC-066
-- **Change history:** DEC-066 adds the recovery-proof lifetime as an open item. It does not choose that lifetime. DEC-077 chooses the verification proof and leaves the verification-message lifetime open.
+- **Change history:** DEC-066 adds the recovery-proof lifetime as an open item. It does not choose that lifetime. DEC-077 chooses the verification proof and leaves the verification-message lifetime open. DEC-093 decides that lifetime and leaves the other open items in this record unresolved.
 
 ## DEC-024 — Cancel an unverified registration
 
@@ -516,7 +543,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected A.
 - **Consequences / scope impact:** DEC-022 account deletion still applies to an account that can log in. It is not required to abandon an unverified registration. This decision does not approve the requirements baseline.
 - **Related decisions:** DEC-015, DEC-022, DEC-023, DEC-049
-- **Change history:** DEC-049 states the email-and-password proof, the non-revealing failures, and which of cancellation or verification wins when both finish.
+- **Change history:** DEC-049 states the email-and-password proof, the non-revealing failures, and which of cancellation or verification wins when both finish. DEC-093 decides the verification-message lifetime that this record left open.
 
 ## DEC-025 — Login failure reveals nothing
 
@@ -750,7 +777,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected A.
 - **Consequences / scope impact:** Other people still cannot open a personal Calendar in the first delivery. The public display applies when that opening becomes available. This decision does not approve the requirements baseline.
 - **Related decisions:** DEC-015, DEC-016, DEC-017, DEC-062
-- **Change history:** DEC-062 removes outer whitespace before a non-empty nickname is stored. Display and nickname search use that stored value.
+- **Change history:** DEC-062 removes outer whitespace before a non-empty nickname is stored. Display and nickname search use that stored value. DEC-093 uses the email prefix only on the menu profile panel when the nickname is empty. Public events and search still use the username.
 
 ## DEC-038 — Logged-out Calendar access
 
@@ -1470,7 +1497,7 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected A.
 - **Consequences / scope impact:** DEC-015 still requires verification before login. DEC-049 still decides the race between cancellation and verification by which one finishes last. DEC-023 still leaves the verification-message lifetime open. This decision was confirmed after the requirements baseline approval on 2026-11-24 and is part of that baseline. It does not approve the PRD.
 - **Related decisions:** DEC-015, DEC-023, DEC-024, DEC-049
-- **Change history:** None.
+- **Change history:** DEC-093 places submission of the verification proof on the registration page and decides the proof lifetime. The matching-proof rule in this record remains.
 
 ## DEC-078 — Series continuation sentence
 
@@ -1560,6 +1587,479 @@ DEC-012 through DEC-023 record the personal time-management direction confirmed 
 - **Rationale:** The user selected B.
 - **Consequences / scope impact:** This decision narrows the outage sentence of DEC-081. It does not rewrite `docs/product/06-prd-personal-time.md`. It does not change DEC-012 through DEC-080, and it does not authorize application code.
 - **Related decisions:** DEC-051, DEC-075, DEC-077, DEC-081
+- **Change history:** None.
+
+## DEC-083 — Desktop matches the current personal-time website
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** Desktop product scope
+- **Context / question:** Whether the desktop team busy/free product is retired, and which personal-time behavior replaces it.
+- **Options considered:**
+  - A. The desktop app matches the website's current first delivery only: the same functions and the same pages. Search, sharing, and teams stay after that website delivery and are not in this desktop app.
+  - B. The desktop app also includes search, sharing, and teams now, ahead of those pages on the website.
+- **Assistant recommendation:** A.
+- **User's choice:** A. The desktop team busy/free product is retired in full. The desktop app equals the website's current version. Its functions and pages are the same.
+- **Final business rule:** The desktop team busy/free product is retired. The desktop app provides the personal-time behavior that the current website already provides, and it shows the same pages. That behavior is registration, email verification, login, password recovery, one personal Calendar, Events, public or private visibility, daily, weekly, and monthly repetition, conflict warnings, the calendar timezone, and account deletion. The local team roster is not product data. Search, another person's Calendar, sharing links, and teams remain after the first website delivery. They are not part of this desktop app. DEC-021 remains confirmed for that later website delivery.
+- **Rationale:** The user confirmed the retirement on 2026-11-26 and then confirmed that the desktop equals the website's current version, with the same functions and the same pages.
+- **Consequences / scope impact:** This decision retires DEC-001 as the desktop product and replaces the DEC-013 rule that the desktop app is last and comes after search and teams. It does not cancel DEC-021. It does not authorize deletion of application code or implementation of the desktop app.
+- **Related decisions:** DEC-001, DEC-012, DEC-013, DEC-021, DEC-080, DEC-084
+- **Change history:** DEC-084 approves section 2A of `docs/product/06-prd-personal-time.md` as the PRD text of this rule. The two PRD files were still unchanged when this decision was confirmed.
+
+## DEC-084 — User approves the desktop PRD revision
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** PRD approval
+- **Context / question:** Whether the user approves section 2A of `docs/product/06-prd-personal-time.md` after its status was READY FOR USER REVIEW.
+- **Options considered:**
+  - Approve section 2A.
+  - Leave it READY FOR USER REVIEW.
+  - Change the revision before approval.
+- **Assistant recommendation:** None. Approval was the user's explicit instruction.
+- **User's choice:** Approve section 2A.
+- **Final business rule:** Section 2A of `docs/product/06-prd-personal-time.md` has status APPROVED as of 2026-11-26. The desktop requirement is that section. `docs/product/04-prd.md` remains the historical text of the retired team busy/free product. Version 0.1 of the personal-time PRD remains approved for the rules DEC-080 already covered. This approval does not authorize technical design, deletion of application code, or implementation.
+- **Rationale:** The user explicitly approved section 2A.
+- **Consequences / scope impact:** The desktop app is in the approved personal-time scope and matches the current website first delivery. Search, sharing, and teams stay outside that desktop app. No PRD quality audit reviewed section 2A.
+- **Related decisions:** DEC-080, DEC-083
+- **Change history:** None.
+
+## DEC-085 — User approves the personal-time desktop technical design
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** Technical Design approval
+- **Context / question:** Whether the user approves the complete personal-time desktop technical design package under `docs/technical/personal-time/desktop/`.
+- **Options considered:**
+  - Approve the complete design.
+  - Leave it READY FOR USER REVIEW.
+  - Change the design before approval.
+- **Assistant recommendation:** None. Approval was the user's explicit instruction.
+- **User's choice:** Approve the complete design.
+- **Final business rule:** The personal-time desktop technical design (`docs/technical/personal-time/desktop/00` through `09`, `technical-decisions/log.md`, and the addressed review findings TDR-DESK-001, TDR-DESK-002, and TDR-DESK-101 through TDR-DESK-106) has status APPROVED as of 2026-11-26. TD-PT-4 remains confirmed. This approval does not authorize application code, deletion of the retired team path, deployment, or a production host.
+- **Rationale:** The user explicitly approved the design.
+- **Consequences / scope impact:** Implementation planning for the desktop delivery may begin. Coding still requires a separate authorization after the implementation plan and any required UI/UX readiness.
+- **Related decisions:** DEC-083, DEC-084, TD-PT-4
+- **Change history:** None.
+
+## DEC-086 — User confirms the personal-time desktop implementation plan
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** Implementation Plan confirmation
+- **Context / question:** Whether the user confirms `docs/technical/personal-time/desktop/10-implementation-plan.md` (PTD-001 through PTD-010).
+- **Options considered:**
+  - Confirm the plan as written.
+  - Revise the plan before confirmation.
+  - Leave it READY FOR USER REVIEW.
+- **Assistant recommendation:** None. Confirmation was the user's explicit instruction.
+- **User's choice:** Confirm the plan as written.
+- **Final business rule:** The personal-time desktop implementation plan has status APPROVED as of 2026-11-26. PTD-001 through PTD-010, their dependencies, milestones, open items, risks, and deferred work are the sequencing baseline. This confirmation does not authorize application code, deletion of the retired team path in the repository until coding authorization, deployment, or a production host.
+- **Rationale:** The user explicitly accepted the plan together with Stage 0 readiness and the shell-only UI/UX deviation.
+- **Consequences / scope impact:** UI/UX Design for shell-new surfaces may continue. Coding still requires separate authorization after UI/UX readiness.
+- **Related decisions:** DEC-083, DEC-084, DEC-085
+- **Change history:** None.
+
+## DEC-087 — Desktop UI/UX Stage 0 and page-reuse deviation
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Stage 0 acceptance and workflow deviation
+- **Context / question:** Whether the user accepts `docs/ui-ux/personal-time-desktop/00-readiness-report.md` and the proposed deviation that reuses website page visual authority and limits remaining desktop UI/UX stages to shell-new surfaces (primarily DS-01).
+- **Options considered:**
+  - Accept Stage 0 and the deviation.
+  - Accept Stage 0 and reject the deviation (full desktop System-First for pages).
+  - Correct the readiness analysis first.
+- **Assistant recommendation:** Accept Stage 0 and the deviation, because TD-PT-4 and DEC-083 require loading the website pages.
+- **User's choice:** Accept Stage 0 and the deviation.
+- **Final business rule:** Stage 0 readiness for personal-time desktop is accepted. Pages S-01–S-09 keep `docs/ui-ux/personal-time/` and the running website as visual authority. Remaining UI/UX Stages 1–8 in `docs/ui-ux/personal-time-desktop/` cover shell-new surfaces only, primarily DS-01 (first-load failure), plus documentation of DS-02 and DS-03. This is a recorded deviation from a full desktop Gate 1 page-set redesign of S-01–S-09. It does not authorize coding.
+- **Rationale:** The user explicitly accepted items 1 and 2 of the Stage 0 stop decisions on 2026-11-26.
+- **Consequences / scope impact:** Stage 1 structural baseline may proceed for shell surfaces. Website pages are not redesigned in this package.
+- **Related decisions:** DEC-083, DEC-084, DEC-085, DEC-086
+- **Change history:** None.
+
+## DEC-088 — Desktop UI/UX Stage 1 structural baseline
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Stage 1 acceptance
+- **Context / question:** Whether the user accepts the Stage 1 structural baseline in `docs/ui-ux/personal-time-desktop/01-information-architecture.md`, `02-user-flows.md`, and `03-screen-inventory.md`.
+- **Options considered:**
+  - Accept the structural baseline as written.
+  - Revise DS-01 / DS-02 / DS-03 or page-reuse treatment first.
+  - Leave it READY FOR USER REVIEW.
+- **Assistant recommendation:** Accept as written under DEC-087 (shell-only; pages inherited).
+- **User's choice:** Accept the Stage 1 structural baseline.
+- **Final business rule:** The Stage 1 structural baseline for personal-time desktop is APPROVED as of 2026-11-26. DS-01 is the only new user-visible shell surface. DS-02 and DS-03 are behavior-only. S-01–S-09 remain inherited from the website package. This acceptance does not approve visual direction, tokens, wireframes, or application code.
+- **Rationale:** The user explicitly accepted Stage 1 on 2026-11-26 (“继续，接受”).
+- **Consequences / scope impact:** Stage 2 visual brief and DS-01 Gate 1 directions may proceed. Coding remains NOT AUTHORIZED.
+- **Related decisions:** DEC-083, DEC-084, DEC-085, DEC-086, DEC-087
+- **Change history:** None.
+
+## DEC-089 — Desktop UI/UX Gate 1 Soft Signal
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Gate 1 — visual brief and direction
+- **Context / question:** Whether the user confirms the visual brief in `docs/ui-ux/personal-time-desktop/09-visual-references.md` section 2 and which DS-01 openable direction becomes visual authority.
+- **Options considered:**
+  - Confirm the brief and select Direction A — Quiet Blank.
+  - Confirm the brief and select Direction B — Soft Signal.
+  - Revise the brief or directions before approval.
+- **Assistant recommendation:** None. The choice was the user's explicit instruction.
+- **User's choice:** Confirm the visual brief; select Direction B — Soft Signal (`previews/direction-b-ds01.html`).
+- **Final business rule:** The personal-time-desktop visual brief is confirmed. Direction B Soft Signal is the Gate 1 visual authority for shell-new surfaces (primarily DS-01). Direction A Quiet Blank is not selected. Sample preview colors are not Design Tokens until Stage 3 Gate 2 approval. S-01–S-09 remain website authority (DEC-087). This does not authorize tokens as approved, coding, or deployment.
+- **Rationale:** The user explicitly accepted the brief and chose Gate 1 Direction B on 2026-11-26.
+- **Consequences / scope impact:** Stage 3 may extract Soft Signal tokens and shell components for Gate 2 review.
+- **Related decisions:** DEC-083, DEC-087, DEC-088
+- **Change history:** None.
+
+## DEC-090 — Desktop UI/UX Gate 2 Soft Signal tokens
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-26
+- **Topic:** UI/UX Gate 2 — tokens, state matrix, and core components
+- **Context / question:** Whether the user approves the Soft Signal token baseline (`tokens/design-tokens.json`, `10-design-tokens.md`), the state matrix, and shell components PTD-C01–PTD-C03.
+- **Options considered:**
+  - Approve all three Gate 2 items.
+  - Revise tokens, state matrix, or components before approval.
+  - Leave Gate 2 READY FOR USER REVIEW.
+- **Assistant recommendation:** None. Confirmation was the user's explicit instruction.
+- **User's choice:** Confirm Gate 2 (token baseline, state matrix, PTD-C01–PTD-C03).
+- **Final business rule:** The personal-time-desktop Soft Signal design-token baseline, state matrix (shell failure shown; listed form/control states N/A for DS-01), and components PTD-C01–PTD-C03 are APPROVED as of 2026-11-26. `tokenBaselineApproved` is true. Website page tokens and PT-C01–PT-C10 remain separate authority. This does not authorize application code, deployment, or a production host.
+- **Rationale:** The user explicitly confirmed Gate 2 on 2026-11-26.
+- **Consequences / scope impact:** Stages 4–5 may produce DS-01 wireframes, page specs, high-fidelity painting, and interaction specs using the approved tokens and components.
+- **Related decisions:** DEC-087, DEC-088, DEC-089
+- **Change history:** None.
+
+## DEC-091 — Desktop UI/UX Stage 8 readiness and PTD-005 presentation delta
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-27
+- **Topic:** UI/UX Stage 8 approval and Implementation Plan presentation delta
+- **Context / question:** Whether the user approves `docs/ui-ux/personal-time-desktop/14-implementation-readiness.md` and the proposed Soft Signal presentation delta for PTD-005.
+- **Options considered:**
+  - Approve Stage 8 readiness and the PTD-005 presentation delta.
+  - Approve Stage 8 only and reject or revise the plan delta.
+  - Leave Stage 8 READY FOR USER REVIEW.
+- **Assistant recommendation:** None. Approval was the user's explicit instruction.
+- **User's choice:** Approve Stage 8 Implementation Readiness and approve the PTD-005 Soft Signal presentation delta.
+- **Final business rule:** Stage 8 for personal-time-desktop is APPROVED as of 2026-11-27. The Soft Signal package (DEC-087–DEC-090, Stages 0–7) is the implementation-readiness baseline for shell-new surfaces. The PTD-005 presentation delta is approved: first-load shell failure follows Soft Signal specs and `tokens/design-tokens.json`, mapped to plain CSS custom properties on the Electron shell failure surface, without Agenda/violet shell branding and without changing TD wording. Applying that delta to `docs/technical/personal-time/desktop/10-implementation-plan.md` is authorized. This does not authorize application code, deployment, or a production host.
+- **Rationale:** The user explicitly approved both Stage 8 readiness and the PTD-005 presentation delta on 2026-11-27.
+- **Consequences / scope impact:** Stage 9 handoff may proceed. Coding still requires separate explicit authorization.
+- **Related decisions:** DEC-086, DEC-087, DEC-089, DEC-090
+- **Change history:** None.
+
+## DEC-092 — Desktop coding authorization PTD-001–010
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-27
+- **Topic:** Implementation authorization
+- **Context / question:** Whether the user authorizes application code for the personal-time desktop delivery (PTD-001 through PTD-010), including Soft Signal shell failure presentation under PTD-005.
+- **Options considered:**
+  - Authorize coding for PTD-001–PTD-010.
+  - Defer coding.
+- **Assistant recommendation:** None. Authorization was the user's explicit instruction (“授权”).
+- **User's choice:** Authorize coding for the personal-time desktop shell delivery.
+- **Final business rule:** Application code changes for `apps/desktop` implementing PTD-001 through PTD-010 are authorized as of 2026-11-27. Soft Signal presentation for first-load failure follows DEC-091. This does not authorize deployment, a production host, a mail provider, or website redesign beyond loading the existing website.
+- **Rationale:** The user explicitly authorized coding after Stage 9 handoff.
+- **Consequences / scope impact:** Implementation of the approved desktop shell may proceed on a focused branch.
+- **Related decisions:** DEC-085, DEC-086, DEC-091
+- **Change history:** None.
+
+## DEC-093 — Acceptance rules for registration, login, language, and time
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-01
+- **Topic:** Personal-time acceptance behavior
+- **Context / question:** How registration, the login page, the profile panel, language, and calendar time entry behave for the current website and desktop acceptance pass.
+- **Options considered:** The user selected one option at each step of the 2026-12-01 interview. Rejected options included an administrator invite code, a separate Verify page, email-prefix display outside the profile panel, a saved language preference, separate date and time fields, and an empty calendar range.
+- **Assistant recommendation:** Record the confirmed rules and do not change application code until a later authorization.
+- **User's choice:** Confirm the rules below and write them in the decision log. Do not change application code in this step.
+- **Final business rule:** A person who submits a registration stays on the registration page and enters the email proof there. There is no separate Verify flow. The proof is valid for 10 minutes from send. For 60 seconds after send, another proof cannot be sent. After 60 seconds a new proof may be sent, and that proof replaces the previous one under DEC-076. When the countdown ends, that proof no longer verifies the registration. A matching proof verifies the account, and the page then opens login. An unverified registration still cannot log in. This delivery has no administrator invite code and no path that skips email verification. The login page shows the login action and, beneath it, only “No account?” and Register. Cancel-registration and password-recovery remain available and are not linked from the login page. The menu profile panel shows the nickname, or the email prefix before `@` when the nickname is empty. Public events and search still show the username when the nickname is empty (DEC-037, DEC-062). Both profile settings open the account page. The account timezone control lists every IANA timezone, grouped by region. The saved value is the account calendar timezone (DEC-018). Its initial value is the operating-system timezone. Display, recurrence, and the conflict window use that timezone. An occurrence that has already started keeps its absolute instant (DEC-029). The website and the desktop shell use Simplified Chinese when the preferred browser or operating-system language is Chinese, including `zh-CN`, `zh-TW`, and `zh-HK`. Every other preferred language uses English. There is no language control and no Traditional Chinese interface. The calendar and the new-event form each use one datetime picker for the start and one for the end. The calendar shows an event when the event starts before the selected range ends and ends after the selected range starts. On open, the range is today at 00:00 through 00:00 seven days later in the account timezone, and the overlapping events are shown immediately. The person may change either boundary.
+- **Rationale:** The user confirmed each rule in the 2026-12-01 interview and then chose to record the set without changing code.
+- **Consequences / scope impact:** DEC-023 no longer leaves the verification-message lifetime open. Recovery-proof lifetime, username characters, password rules, and changing the account email stay open. This decision does not authorize application code, a mail provider, or a production host. The login-page flash and a saved event missing from the calendar remain defects to fix only after a later coding authorization.
+- **Related decisions:** DEC-015, DEC-018, DEC-023, DEC-024, DEC-026, DEC-029, DEC-037, DEC-062, DEC-076, DEC-077, DEC-081
+- **Change history:** None.
+
+## DEC-094 — Next website delivery is search and public Calendar
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Scope of the next website delivery after the first website delivery
+- **Context / question:** The first website delivery is running. The user asked to add querying another person's public Calendar in order to exercise the product-then-UI workflow. The approved PRD listed search, the personal calendar page, sharing links, and teams together as later confirmed behavior. Which of those belong in the next website delivery, who may search and open, and what a visitor may do.
+- **Options considered:**
+  - Delivery contents: A. Search and opening another person's public Calendar only. B. Also sharing links. C. Search, public Calendar, sharing links, and teams together.
+  - Search and open rules: A. Keep BR-L1 and BR-L3 unchanged. B. Change who may search. C. Change how usernames and nicknames match.
+  - How a Calendar opens: A. Search finds people; the username address also opens the personal calendar page. B. Open only from search results. C. Username address only, no search.
+  - Own username address: A. The owner sees and edits the same Calendar as today, including private Events. B. The owner sees a public-only preview. C. The owner's username address redirects to the existing own Calendar and is not kept.
+  - A visitor on another person's Calendar: A. Read-only public Events. B. May edit public Events. C. May create Events on that Calendar.
+- **Assistant recommendation:** A for contents, search rules, open paths, own username address, and visitor permissions.
+- **User's choice:** A at each step.
+- **Final business rule:** The next website delivery is search by username or nickname and opening a personal calendar page, including another person's public Calendar. Sharing links and teams stay confirmed and stay after this delivery. They are not in this delivery. BR-L1 and BR-L3 apply unchanged. A logged-in user may search and may open a personal calendar page by username. A logged-out person cannot search and cannot open another person's public Calendar. The owner who opens that owner's username address sees public and private Events and may create, change, and delete them as on the existing personal Calendar. Another logged-in user who opens that address sees only public Events, in that viewer's timezone with the timezone labeled, and cannot create, change, or delete Events there and cannot choose a doubled start for the owner. A private Event stays invisible and does not reveal that it exists. This decision does not change the first website delivery. It does not authorize technical design, UI/UX, application code, or deployment.
+- **Rationale:** The user selected A at each interview step on 2026-12-02 and asked to record the product rules without drawing pages or writing application code.
+- **Consequences / scope impact:** DEC-013's later website bundle is split. DEC-016 still governs the first website delivery. Public viewing, search, and the username page become the next website delivery under BR-L1, BR-L2, BR-L3, and BR-L9. Desktop section 2A still matches the first website delivery and still excludes search. Technical Design, Implementation Planning, and UI/UX for this slice are not started.
+- **Related decisions:** DEC-013, DEC-015, DEC-016, DEC-017, DEC-037, DEC-047, DEC-048, DEC-056, DEC-062, DEC-064, DEC-083
+- **Change history:** DEC-095 approves the PRD wording of this split.
+
+## DEC-095 — User approves the next-website-delivery PRD wording
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Approval of the DEC-094 PRD document revision
+- **Context / question:** The 2026-12-02 interview confirmed the next website delivery. The PRD wording of that split was marked READY FOR USER REVIEW. Does the user approve that wording as part of `docs/product/06-prd-personal-time.md`?
+- **Options considered:**
+  - A. Approve the wording. Technical Design may follow. Application code stays unauthorized.
+  - B. Do not approve; change sentences first.
+  - C. Keep the rules only in the decision log.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** The DEC-094 next-website-delivery wording in section 2, BR-L9, AC-L14, and AC-L15 of `docs/product/06-prd-personal-time.md` is APPROVED as of 2026-12-02. Version 0.1 of the rest of that PRD remains approved. This approval does not authorize application code, UI/UX design, deployment, or a production host. Technical Design for this slice may begin.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Product Discovery for this slice is closed. Technical Design is the next authorized stage. Implementation Planning, UI/UX, and coding remain unauthorized until their own approvals.
+- **Related decisions:** DEC-080, DEC-094
+- **Change history:** None.
+
+## DEC-096 — One search: username match wins, else nickname
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** How one search uses username match and nickname match
+- **Context / question:** Architecture review TDR-REV-001. BR-L1 describes two matchers. One website search with one `q` that unions both would return a username hit and nickname hits together. AC-L01 says a whole-username search returns at most one account. AC-L12 says a username search for text that equals only another person's nickname returns no user. When a logged-in user searches `alice`, user A's username is `alice` and user B's nickname is `alice` (username `bob`). What should search return?
+- **Options considered:**
+  - A. One search returns both A and B (union of username hits and nickname hits).
+  - B. If the text equals a username, return only that one account. Nickname search runs only when no username matches.
+  - C. Two separate searches, so one box cannot mix them.
+- **Assistant recommendation:** B.
+- **User's choice:** B.
+- **Final business rule:** There is one logged-in search. If the submitted text equals a username, that one account is returned and nickname matches are not added. If the text equals no username, the search returns every account whose stored nickname equals that whole text. Whole-value, no-trim, no-email, empty, and no-match rules in BR-L1 stay. A username matcher never treats another person's nickname as a username hit.
+- **Rationale:** The user selected B.
+- **Consequences / scope impact:** AC-L01 and AC-L12 keep a username hit at most one account. Searching a nickname when no username matches still finds those people. This does not authorize application code.
+- **Related decisions:** DEC-048, DEC-062, DEC-064, DEC-094, DEC-095
+- **Change history:** None.
+
+## DEC-097 — Visitor date range uses viewer timezone overlap
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Which timezone bounds a visitor's Calendar date range
+- **Context / question:** Architecture review TDR-REV-002. Series expansion uses the Calendar owner's timezone. Owner A in `America/New_York` has a public Event at 23:00 on 1 March there, which is 13:00 on 2 March in Tokyo. Visitor B in `Asia/Tokyo` asks to see 2 March. If inclusion used only A's civil dates, B would miss the Event.
+- **Options considered:**
+  - A. Include the Event when its absolute interval overlaps B's selected days in B's timezone. Series expansion still uses A's timezone. B sees it on 2 March.
+  - B. Include only Events whose owner civil date is in the requested `from`/`to`. B's 2 March request misses this Event.
+  - C. Something else.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** A logged-in visitor's requested date range is civil dates in that visitor's current calendar timezone. A public Event is included when its stored absolute interval overlaps that range. Series expansion still uses the owner's timezone. The displayed clock times and the day the Event is shown on use the visitor's timezone. The stored instant does not change. The owner who opens that owner's username page still uses the existing personal Calendar range rules. This does not authorize application code.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** BR-L3 and AC-L03 include this window rule. First-delivery `GET /api/calendar` is unchanged.
+- **Related decisions:** DEC-018, DEC-056, DEC-094, DEC-095
+- **Change history:** None.
+
+## DEC-098 — User approves search-slice Technical Design
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Approval of the complete Technical Design for search and the username personal calendar page
+- **Context / question:** The search-slice Technical Design in `docs/technical/personal-time/search/` was READY FOR USER REVIEW after architecture and detailed-design reviews. Does the user approve that complete design?
+- **Options considered:**
+  - A. Approve this Technical Design. Next is an implementation plan. Application code stays unauthorized until a later separate authorization.
+  - B. Do not approve; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** The Technical Design in `docs/technical/personal-time/search/` (`00-repository-analysis.md` through `09-test-strategy.md` and `technical-decisions/log.md`, including TD-PT-S1 through TD-PT-S5) is APPROVED as of 2026-12-02. It implements BR-L1, BR-L2, BR-L3, BR-L9 and AC-L01, AC-L02, AC-L03, AC-L12, AC-L14, AC-L15, plus DEC-096 and DEC-097. This approval does not authorize application code, UI/UX, deployment, or a production host. Implementation Planning may begin.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Technical Design for this slice is closed. Implementation Planning is the next authorized stage. UI/UX and coding remain unauthorized until their own approvals.
+- **Related decisions:** DEC-095, DEC-096, DEC-097
+- **Change history:** DEC-099 confirms the implementation plan for this slice. Coding remains unauthorized.
+
+## DEC-099 — User confirms search-slice implementation plan
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Confirmation of `docs/technical/personal-time/search/10-implementation-plan.md`
+- **Context / question:** The search-slice implementation plan was READY FOR USER REVIEW after DEC-098. Does the user confirm PTS-001 through PTS-010 as the implementation baseline?
+- **Options considered:**
+  - A. Confirm this plan as the implementation baseline. Next is UI/UX for `/search` and `/u/:username`. Application code stays unauthorized.
+  - B. Do not confirm; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** PTS-001 through PTS-010, the dependencies in section 3, the milestones in section 5, the open items in section 6, the risks in section 7, and the deferred work in section 8 of `docs/technical/personal-time/search/10-implementation-plan.md` are the confirmed implementation baseline as of 2026-12-02. This confirmation does not change the PRD or the Technical Design. It does not authorize application code, package installation, CI changes, deployment, or a production host. UI/UX Design for this slice may begin at Stage 0.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Implementation Planning for this slice is closed. UI/UX Design is the next authorized stage. Coding remains unauthorized until a later separate authorization after UI/UX approval.
+- **Related decisions:** DEC-098
+- **Change history:** DEC-100 records Stage 1 acceptance for this slice. DEC-108 applies a presentation delta to PTS-006–PTS-009 (chrome Search, PTS-009 shared-nav exception, visual-system pointer) without changing API contracts or coding authorization.
+
+## DEC-100 — User accepts search-slice Stage 1 structural baseline
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Acceptance of search-slice UI/UX Stage 1 destinations, flows, and screens
+- **Context / question:** Stage 0 continued to Stage 1. Does the user accept S-10, S-11, F-S01 through F-S05, and Search in signed-in chrome as the structural baseline?
+- **Options considered:**
+  - A. Accept S-10, S-11, F-S01–F-S05, and the Search nav item. Next is Stage 2 visual brief. Application code stays unauthorized.
+  - B. Change the structure; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** `docs/ui-ux/personal-time/search/01-information-architecture.md`, `02-user-flows.md`, and `03-screen-inventory.md` are the accepted search-slice structural baseline as of 2026-12-02. Destinations are S-10 `/search` and S-11 `/u/:username`. Owner and visitor are states of S-11. Signed-in chrome includes Search next to Calendar, New event, and Account. S-11 is not a persistent nav item. New event from that chrome still opens the session owner's create page. This acceptance does not approve visual direction, tokens, wireframes, or application code.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Stage 1 for this slice is closed. Stage 2 starts with a visual brief. Directions wait until that brief is confirmed. Coding remains unauthorized.
+- **Related decisions:** DEC-095, DEC-098, DEC-099
+- **Change history:** DEC-101 confirms the Stage 2 visual brief. Gate 1 page-set approval is still open.
+
+## DEC-101 — User confirms search-slice visual brief
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Confirmation of the search-slice Stage 2 visual brief
+- **Context / question:** After DEC-100, a visual brief was proposed in `docs/ui-ux/personal-time/search/09-visual-references.md` section 2. Does the user confirm it before directions are drawn?
+- **Options considered:**
+  - A. Confirm this brief. Next is two or more Gate 1 directions with openable page sets. Application code stays unauthorized.
+  - B. Change the brief; name the adjectives, anti-goals, or Taste preferences to replace.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** Section 2 of `docs/ui-ux/personal-time/search/09-visual-references.md` is the confirmed visual brief for S-10 and S-11 as of 2026-12-02. Personality is organized, capable, calm, direct, and focused. Anti-goals in that section stand. Search remains a primary-nav destination. This confirmation is not Gate 1 and does not approve a direction, tokens, or application code.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Directions may be proposed. The user must still approve one direction's openable page set. Coding remains unauthorized.
+- **Related decisions:** DEC-100
+- **Change history:** DEC-102 approves Direction W as Gate 1 authority.
+
+## DEC-102 — User approves search-slice Gate 1 Direction W
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Gate 1 visual direction for `/search` and `/u/:username`
+- **Context / question:** After DEC-101, two openable directions were proposed. Direction W continues the running workspace. Direction N is a denser top-bar register. Which page set is visual authority?
+- **Options considered:**
+  - A. Approve Direction W’s page set. Next is Stage 3 tokens from that set.
+  - B. Approve Direction N’s page set.
+  - C. Change a direction; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A. The user also stated that W matches the running website and asked why N was proposed, noting that N does not match that style.
+- **Final business rule:** `docs/ui-ux/personal-time/search/previews/direction-w.html` is the Gate 1 visual authority for S-10 and S-11 as of 2026-12-02. Q-S-01 is closed: these pages continue the running signed-in workspace. Direction N is not selected. It was the required contrasting second direction under UI/UX workflow 3.0.0; it is not visual authority. This approval does not approve tokens or application code.
+- **Rationale:** The user selected A and required the new pages to match the existing website.
+- **Consequences / scope impact:** Stage 3 extracts tokens from Direction W only. Direction N must not be used as a token or component source. Coding remains unauthorized.
+- **Related decisions:** DEC-101
+- **Change history:** DEC-103 approves the Gate 2 token baseline extracted from Direction W.
+
+## DEC-103 — User approves search-slice Gate 2 tokens
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Token baseline, state matrix, and PTS-C01–PTS-C06 for S-10 and S-11
+- **Context / question:** After DEC-102, Stage 3 proposed tokens extracted from Direction W, matching the running workspace. Does the user approve that baseline?
+- **Options considered:**
+  - A. Approve this token baseline, state matrix, and PTS-C01–PTS-C06. Next is Stage 4 wireframes for S-10 and S-11.
+  - B. Change the tokens or components; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** `docs/ui-ux/personal-time/search/tokens/design-tokens.json`, `10-design-tokens.md` including the state matrix, and `11-component-specifications.md` PTS-C01 through PTS-C06 are the approved Gate 2 baseline as of 2026-12-02. Values continue the running signed-in workspace. Direction N is not a token source. This approval does not authorize application code.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Stage 4 may specify wireframes and page composition using these tokens and components. Coding remains unauthorized.
+- **Related decisions:** DEC-102
+- **Change history:** DEC-104 accepts Stage 4 wireframes and page specifications.
+
+## DEC-104 — User accepts search-slice Stage 4 wireframes
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Stage 4 structure for S-10 and S-11
+- **Context / question:** After DEC-103, Stage 4 proposed low-fidelity wireframes and page specifications. Does the user accept them?
+- **Options considered:**
+  - A. Accept these wireframes and page specs. Next is Stage 5 high-fidelity and interaction specs.
+  - B. Change the structure; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** `docs/ui-ux/personal-time/search/04-wireframes.md` and `12-page-specifications.md` are the accepted Stage 4 baseline as of 2026-12-02. High-fidelity painting and interaction specifications may proceed from Direction W tokens. This acceptance does not authorize application code.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Stage 5 is the next authorized design stage. Coding remains unauthorized.
+- **Related decisions:** DEC-103
+- **Change history:** DEC-105 accepts Stage 5 hi-fi and I-S01–I-S08.
+
+## DEC-105 — User accepts search-slice Stage 5 hi-fi and interactions
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Stage 5 high-fidelity painting and interaction specifications for S-10 and S-11
+- **Context / question:** After DEC-104, Stage 5 proposed token-aligned hi-fi painting and I-S01–I-S08. Does the user accept them?
+- **Options considered:**
+  - A. Accept these hi-fi and interaction specs. Next is Stage 6 visual validation (screenshots, contrast, brief-fit).
+  - B. Change the painting or interactions; name what to change.
+- **Assistant recommendation:** A.
+- **User's choice:** A.
+- **Final business rule:** `docs/ui-ux/personal-time/search/05-visual-design.md` and `06-interaction-specifications.md` (I-S01–I-S08) are the accepted Stage 5 baseline as of 2026-12-02. Stage 6 may capture rendered evidence from the hi-fi specimens. This acceptance does not authorize application code.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Stage 6 is the next authorized design stage. Coding remains unauthorized. Q-S-03 stays open.
+- **Related decisions:** DEC-104
+- **Change history:** DEC-106 records the field-edge contrast disposition from Stage 7.
+
+## DEC-106 — Keep inherited search-slice field edge until DEC-079
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** UX-PTS-REV-003 field-edge contrast (1.34:1 vs non-text 3:1)
+- **Context / question:** Stage 7 measured `#d8dfeb` on `#ffffff` at 1.34:1. DEC-079 leaves the product accessibility standard open. Does this slice keep the Gate 2 / running-workspace edge, or darken it to ≥ 3:1?
+- **Options considered:**
+  - A. Keep the inherited field edge until DEC-079; track the FAIL. Apply the other designer-only Stage 7 findings.
+  - B. Darken this slice’s field edge to at least 3:1 (forks the running site unless later matched there). Still apply the other designer-only findings.
+- **Assistant recommendation:** A, unless the user wants this slice to fork the running workspace for 1.4.11.
+- **User's choice:** A.
+- **Final business rule:** Search-slice tokens keep `primitive.color.edge` `#d8dfeb`. The 1.34:1 FAIL vs WCAG 1.4.11 remains recorded in `13-visual-validation.md` and is not treated as PASS. DEC-079 stays OPEN. This decision does not authorize application code and does not close Q-S-03.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Designer-only Stage 7 findings may be applied. Stage 8 waits until those findings are resolved or tracked. Coding remains unauthorized.
+- **Related decisions:** DEC-079, DEC-103, DEC-105
+- **Change history:** None.
+
+## DEC-107 — No-match “q as entered” caption is specimen-only
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** UX-PTS-REV-014 no-match evidence caption and monospace `q`
+- **Context / question:** Evidence-mode no-match painted `q as entered: “ Sam ”` and a monospace field. That copy is not in the page spec. Spaces are already kept in `q`. Should the product show that sentence, or is it specimen-only?
+- **Options considered:**
+  - A. Specimen-only. Hide the caption and monospace in evidence mode. Recapture. Product Search stays body type, spaces in the field, empty list.
+  - B. Product copy. Add the sentence and monospace `q` to the page spec, then recapture.
+- **Assistant recommendation:** A. Extra on-screen copy is not in the PRD.
+- **User's choice:** A.
+- **Final business rule:** S-10 no-match does not show a “q as entered” sentence and does not use a monospace `q` field. Leading and trailing spaces remain in the field value. Empty/no-match remains an empty list with no retirement sentence. The caption and monospace stay designer-tooling chrome, hidden when `?evidence=1`. This decision does not authorize application code and does not close Q-S-03.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** Recapture the no-match evidence frame. Stage 8 waits until this finding is closed. Coding remains unauthorized.
+- **Related decisions:** DEC-096, DEC-105, DEC-106
+- **Change history:** None.
+
+## DEC-108 — Search-slice UI/UX Stage 8 readiness and plan delta
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** UI/UX Stage 8 approval and Implementation Plan presentation delta for PTS-006 chrome Search
+- **Context / question:** Stages 0–7 for `/search` and `/u/:username` form a coherent package. Stage 8 checks and a plan delta are in `docs/ui-ux/personal-time/search/14-implementation-readiness.md`. The approved plan does not name Search in signed-in chrome (DEC-100). PTS-009 currently says first-delivery pages must not offer search, which conflicts with shared nav. Does the user approve Stage 8 and that delta?
+- **Options considered:**
+  - A. Approve Stage 8 readiness and the plan delta (Search in PTS-006 chrome, PTS-007/008 same chrome, PTS-009 shared-nav exception, visual-system pointer). Applying the delta to the plan is then authorized. Still not coding.
+  - B. Approve Stage 8 only; reject or revise the plan delta (name what).
+  - C. Leave Stage 8 READY FOR USER REVIEW.
+- **Assistant recommendation:** A. Chrome Search is already accepted IA (DEC-100). Without the PTS-009 exception, implementing that chrome would fail the first-delivery source check.
+- **User's choice:** A.
+- **Final business rule:** Search-slice UI/UX Stage 8 is approved. The plan delta in `14-implementation-readiness.md` §3 is approved and may be applied to `docs/technical/personal-time/search/10-implementation-plan.md`: Search in signed-in chrome (PTS-006), the same chrome on `/u/:username` (PTS-007/PTS-008), first-delivery **page bodies and forms** still must not contain a search field while shared signed-in chrome **may** include the Search nav item (PTS-009), and website tasks follow this UI/UX package mapped to existing `globals.css`. This approval does not authorize application code, package installation, or deployment. Stage 9 handoff may proceed.
+- **Rationale:** The user selected A.
+- **Consequences / scope impact:** The plan file may be edited with that delta only. Coding still requires separate explicit authorization after Stage 9.
+- **Related decisions:** DEC-099, DEC-100, DEC-102, DEC-103, DEC-105, DEC-106, DEC-107
+- **Change history:** Confirmed 2026-12-02. The plan file was updated under this decision the same day. Stage 9 handoff followed. DEC-109 authorizes coding.
+
+## DEC-109 — Search-slice coding authorization PTS-001–010
+
+- **Status:** CONFIRMED
+- **Date:** 2026-12-02
+- **Topic:** Implementation authorization
+- **Context / question:** After Stage 9 handoff, does the user authorize application code for the search-slice delivery (PTS-001 through PTS-010), including signed-workspace painting under PTS-006–PTS-009?
+- **Options considered:**
+  - A. Authorize coding for PTS-001–PTS-010 (still no deploy).
+  - B. Do not authorize coding.
+- **Assistant recommendation:** None. Authorization was the user's explicit instruction.
+- **User's choice:** A.
+- **Final business rule:** Application code changes for `apps/api` and `apps/website` implementing PTS-001 through PTS-010 are authorized as of 2026-12-02. Presentation follows DEC-108. This does not authorize deployment, a production host, a mail provider, desktop search, sharing, or teams.
+- **Rationale:** The user explicitly authorized coding after Stage 9 handoff.
+- **Consequences / scope impact:** Implementation of the approved search slice may proceed. Runtime screenshots belong to Coding & Testing. Deployment remains unauthorized.
+- **Related decisions:** DEC-098, DEC-099, DEC-108
 - **Change history:** None.
 
 ## Recording rules

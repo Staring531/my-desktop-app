@@ -1,0 +1,33 @@
+# Personal Time server stack. MySQL is external — set DATABASE_URL in `.env`.
+# Example:
+#   DATABASE_URL=mysql://personal_timeline:123456@host.docker.internal:3306/personal_timeline
+#   SESSION_COOKIE_SECURE=false
+#   API_ORIGIN=http://api:4000
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      PORT: "4000"
+      DATABASE_URL: ${DATABASE_URL}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    ports:
+      - "4000:4000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  website:
+    build:
+      context: .
+      dockerfile: Dockerfile.website
+      args:
+        API_ORIGIN: ${API_ORIGIN:-http://api:4000}
+    environment:
+      API_ORIGIN: ${API_ORIGIN:-http://api:4000}
+    ports:
+      - "3001:3000"
+    depends_on:
+      - api
+    restart: unless-stopped

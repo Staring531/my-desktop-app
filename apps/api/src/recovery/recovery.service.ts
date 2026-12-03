@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from '../db/types';
 import { DATABASE_POOL } from '../db/pool-token';
 import { MAIL_PORT } from '../mail/mail-token';
 import {
@@ -89,7 +89,7 @@ async function prepareRecovery(
   }
   await client.query(
     `UPDATE proofs
-     SET superseded_at = now()
+     SET superseded_at = NOW(3)
      WHERE account_id = $1
        AND purpose = 'recovery'
        AND used_at IS NULL
@@ -155,9 +155,9 @@ export async function completeRecovery(
       account.id,
       await hashPassword(input.password),
     ]);
-    await client.query('UPDATE proofs SET used_at = now() WHERE id = $1', [match.id]);
+    await client.query('UPDATE proofs SET used_at = NOW(3) WHERE id = $1', [match.id]);
     await client.query(
-      'UPDATE sessions SET ended_at = now() WHERE account_id = $1 AND ended_at IS NULL',
+      'UPDATE sessions SET ended_at = NOW(3) WHERE account_id = $1 AND ended_at IS NULL',
       [account.id],
     );
     await client.query('COMMIT');

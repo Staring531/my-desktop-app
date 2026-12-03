@@ -1,93 +1,103 @@
-import { randomUUID } from 'node:crypto';
-import { app, BrowserWindow, ipcMain } from 'electron';
-import { join } from 'node:path';
-import { DESKTOP_CHANNELS } from '../contract/api.js';
-import { createCoordinator, type Coordinator } from './coordinator/index.js';
-import { showIfRegistered, startOwner } from './owner.js';
-import { createFileStore } from './store/index.js';
-import { createTemporalPort } from './time/temporal.js';
+/**
+ * Personal Time desktop entry (section 2A / TD-PT-4 / PTD-001–PTD-006).
+ * Loads the website origin. No preload, no coordinator, no team path.
+ */
+import { app, BrowserWindow, session } from 'electron';
+import { startOwner } from './owner.js';
+import { shellFailureDataUrl } from './shell-failure.js';
+import { isSameWebsiteOrigin, resolveWebsiteOrigin } from './website-origin.js';
 
 const e2eUserDataDir = process.env.DESKTOP_E2E_USER_DATA_DIR;
 if (e2eUserDataDir !== undefined) app.setPath('userData', e2eUserDataDir);
 
-const registered = new Set<string>();
+const websiteOrigin = resolveWebsiteOrigin(process.env.WEBSITE_ORIGIN);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function begin(): { openWindow: () => void; focusWriter: () => void; windowCount: () => number } {
-  const port = createTemporalPort();
-  const coordinator = createCoordinator({
-    store: createFileStore(app.getPath('userData')),
-    time: port,
-    labels: port,
-    zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    mintId: () => randomUUID(),
-    now: () => new Date().toISOString(),
-  });
-  const sessions = new Map<number, string>();
-  registerIpc(coordinator, sessions);
-  coordinator.onWriter(() => {
-    const window = BrowserWindow.getAllWindows().find((item) => registered.has(String(item.id)));
-    if (window === undefined) return;
-    window.show();
-    window.focus();
-    window.webContents.send(DESKTOP_CHANNELS.writer);
-  });
+function begin(): {
+  openWindow: () => void;
+  focusExisting: () => void;
+  windowCount: () => number;
+} {
   return {
-    openWindow: () => openWindow(coordinator, sessions),
-    focusWriter: () => coordinator.focusWriter(),
+    openWindow: () => {
+      void openWebsiteWindow();
+    },
+    focusExisting: () => {
+      const existing = BrowserWindow.getAllWindows()[0];
+      if (existing === undefined) return;
+      if (existing.isMinimized()) existing.restore();
+      existing.show();
+      existing.focus();
+    },
     windowCount: () => BrowserWindow.getAllWindows().length,
   };
 }
 
-function openWindow(coordinator: Coordinator, sessions: Map<number, string>): void {
-  const sessionId = coordinator.openSession();
+async function openWebsiteWindow(): Promise<void> {
   const window = new BrowserWindow({
     width: 1200,
     height: 800,
     show: false,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
-  const id = String(window.id);
-  registered.add(id);
-  sessions.set(window.webContents.id, sessionId);
-  coordinator.subscribe(sessionId, (projection) => {
-    if (!window.isDestroyed()) window.webContents.send(DESKTOP_CHANNELS.projection, projection);
+
+  attachNavigationGuards(window, websiteOrigin);
+  denyUnusedPermissions();
+
+  let showedShellFailure = false;
+
+  const showShellFailure = async (): Promise<void> => {
+    if (showedShellFailure || window.isDestroyed()) return;
+    showedShellFailure = true;
+    await window.loadURL(shellFailureDataUrl());
+    if (!window.isDestroyed() && !window.isVisible()) window.show();
+  };
+
+  window.webContents.on('did-fail-load', (_event, _code, _desc, url, isMainFrame) => {
+    if (!isMainFrame || showedShellFailure) return;
+    if (url.startsWith('data:')) return;
+    void showShellFailure();
   });
-  window.on('closed', () => {
-    registered.delete(id);
-    coordinator.closeSession(sessionId);
+
+  window.webContents.on('did-finish-load', () => {
+    if (!window.isDestroyed() && !window.isVisible()) window.show();
   });
-  showIfRegistered({ id, show: () => window.show() }, registered);
-  if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL);
-  else void window.loadFile(join(__dirname, '../renderer/index.html'));
+
+  try {
+    await window.loadURL(websiteOrigin);
+  } catch {
+    await showShellFailure();
+  }
 }
 
-function registerIpc(coordinator: Coordinator, sessions: Map<number, string>): void {
-  ipcMain.handle(DESKTOP_CHANNELS.bind, (event, payload: unknown) => {
-    const sessionId = sessions.get(event.sender.id);
-    const email =
-      isRecord(payload) && typeof payload.requestedEmail === 'string' ? payload.requestedEmail : '';
-    return sessionId === undefined
-      ? { ok: false, code: 'unbound-session' }
-      : coordinator.bind(sessionId, email);
+function attachNavigationGuards(window: BrowserWindow, allowedOrigin: string): void {
+  window.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith('data:text/html')) return;
+    if (!isSameWebsiteOrigin(url, allowedOrigin)) {
+      event.preventDefault();
+    }
   });
-  ipcMain.handle(DESKTOP_CHANNELS.command, (event, payload: unknown) => {
-    const sessionId = sessions.get(event.sender.id);
-    return sessionId === undefined
-      ? { ok: false, code: 'unbound-session' }
-      : coordinator.command(sessionId, payload);
+
+  window.webContents.on('will-redirect', (event, url) => {
+    if (!isSameWebsiteOrigin(url, allowedOrigin)) {
+      event.preventDefault();
+    }
   });
-  ipcMain.handle(DESKTOP_CHANNELS.openSession, () => {
-    openWindow(coordinator, sessions);
-    return { ok: true };
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSameWebsiteOrigin(url, allowedOrigin)) {
+      return { action: 'allow' };
+    }
+    return { action: 'deny' };
+  });
+}
+
+function denyUnusedPermissions(): void {
+  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false);
   });
 }
 

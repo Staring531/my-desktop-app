@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { browserTimeZone, sendJson, type ApiBody } from '../lib/api';
+import { t } from '../lib/i18n';
 import { CommandButton, Page, Result, TextField, UnsignedLinks } from './ui';
 
 export function RegisterForm({ timeZone = browserTimeZone() }: { timeZone?: string }) {
@@ -9,8 +10,19 @@ export function RegisterForm({ timeZone = browserTimeZone() }: { timeZone?: stri
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
+  const [code, setCode] = useState('');
+  const [sentAt, setSentAt] = useState<number | undefined>(undefined);
+  const [now, setNow] = useState(() => Date.now());
   const [phase, setPhase] = useState<'idle' | 'waiting' | 'done'>('idle');
   const [body, setBody] = useState<ApiBody | undefined>(undefined);
+
+  useEffect(() => {
+    if (sentAt === undefined) {
+      return undefined;
+    }
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [sentAt]);
 
   async function submit() {
     if (phase === 'waiting') {
@@ -26,14 +38,51 @@ export function RegisterForm({ timeZone = browserTimeZone() }: { timeZone?: stri
     });
     setBody(next);
     setPhase('done');
+    if (next.result === 'ok') {
+      setSentAt(Date.now());
+    }
   }
+
+  async function verify() {
+    if (phase === 'waiting' || sentAt === undefined) {
+      return;
+    }
+    setPhase('waiting');
+    const next = await sendJson('/api/registrations/verify', 'POST', { code });
+    setBody(next);
+    setPhase('done');
+    if (next.result === 'ok') {
+      window.location.assign('/login');
+    }
+  }
+
+  async function resend() {
+    if (phase === 'waiting' || sentAt === undefined || now - sentAt < 60_000) {
+      return;
+    }
+    setPhase('waiting');
+    const next = await sendJson('/api/registrations/resend', 'POST', { email, password });
+    setBody(next);
+    setPhase('done');
+    if (next.result === 'ok') {
+      setSentAt(Date.now());
+    }
+  }
+
+  const elapsed = sentAt === undefined ? 0 : now - sentAt;
+  const resendIn = Math.max(0, 60_000 - elapsed);
+  const expiresIn = Math.max(0, 10 * 60_000 - elapsed);
 
   return (
     <Page
       variant="auth"
       title="Create your account"
       subtitle="A few details are all it takes to get your personal calendar started."
-      links={<UnsignedLinks active="/register" />}
+      links={
+        <a className="auth-link" href="/login">
+          {t('Back to log in')}
+        </a>
+      }
     >
       <form
         className="auth-form"
@@ -50,9 +99,38 @@ export function RegisterForm({ timeZone = browserTimeZone() }: { timeZone?: stri
           Register
         </CommandButton>
       </form>
+      {sentAt !== undefined ? (
+        <form
+          className="auth-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void verify();
+          }}
+        >
+          <TextField label="Verification code" value={code} onChange={setCode} />
+          <p>
+            {t('Code expires in')} {formatRemaining(expiresIn)}
+          </p>
+          <CommandButton variant="primary" type="submit">
+            {t('Verification code')}
+          </CommandButton>
+          <CommandButton variant="quiet" disabled={resendIn > 0} onClick={() => void resend()}>
+            {resendIn > 0
+              ? `${t('Resend available in')} ${formatRemaining(resendIn)}`
+              : 'Resend code'}
+          </CommandButton>
+        </form>
+      ) : null}
       <Result phase={phase} {...(body === undefined ? {} : { body })} />
     </Page>
   );
+}
+
+function formatRemaining(ms: number): string {
+  const total = Math.ceil(ms / 1000);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
 export function VerifyForm({ onOk }: { onOk: (path: string) => void }) {
@@ -133,12 +211,7 @@ export function LoginForm({ initial, onOk }: { initial?: ApiBody; onOk: (path: s
   }
 
   return (
-    <Page
-      variant="auth"
-      title="Welcome back"
-      subtitle="Sign in to open your personal calendar."
-      links={<UnsignedLinks active="/login" />}
-    >
+    <Page variant="auth" title="Welcome back" subtitle="Sign in to open your personal calendar.">
       <form
         className="auth-form"
         onSubmit={(event) => {
@@ -152,6 +225,12 @@ export function LoginForm({ initial, onOk }: { initial?: ApiBody; onOk: (path: s
           Log in
         </CommandButton>
       </form>
+      <p className="register-prompt">
+        <span>{t('No account?')}</span>
+        <a className="auth-link" href="/register">
+          {t('Register')}
+        </a>
+      </p>
       <Result phase={phase} {...(body === undefined ? {} : { body })} />
     </Page>
   );

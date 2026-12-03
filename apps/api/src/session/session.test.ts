@@ -1,41 +1,14 @@
 import 'reflect-metadata';
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
+import type { Pool } from '../db/types';
 import { createApplication } from '../app.module';
-import { applyMigrations, createPersonalTimePool, migrationsDirectory } from '../db/connection';
+import { createMysqlTestContext } from '../db/test-mysql';
 import type { MailPort, ProofMessage } from '../mail/protocol';
 import { proofCodeMatches } from '../results/secrets';
 import { serializeSessionCookie } from './cookie';
-
-const require = createRequire(__filename);
-
-type EmbeddedPostgresServer = {
-  initialise(): Promise<void>;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
-};
-
-type EmbeddedPostgresConstructor = new (options: {
-  databaseDir: string;
-  user: string;
-  password: string;
-  port: number;
-  persistent: boolean;
-}) => EmbeddedPostgresServer;
-
-const embeddedPostgresModule = require('embedded-postgres') as
-  EmbeddedPostgresConstructor | { default: EmbeddedPostgresConstructor };
-
-const EmbeddedPostgres =
-  'default' in embeddedPostgresModule ? embeddedPostgresModule.default : embeddedPostgresModule;
 
 describe('session cookie', () => {
   it('sets HttpOnly and SameSite without a lifetime, and adds Secure only for production HTTPS', () => {
@@ -53,31 +26,16 @@ describe('session cookie', () => {
 });
 
 describe('POST /api/sessions', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'personal-time-session-'));
-  const port = 54334;
-  const postgres = new EmbeddedPostgres({
-    databaseDir: dataDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: false,
-  });
   const mail = new RecordingMail();
   let pool: Pool;
+  let dispose: () => Promise<void> = async () => {};
   let app: INestApplication;
   let baseUrl = '';
 
   beforeAll(async () => {
-    await postgres.initialise();
-    await postgres.start();
-    await postgres.createDatabase('personal_time');
-    pool = createPersonalTimePool(`postgresql://postgres:postgres@127.0.0.1:${port}/personal_time`);
-    const client = await pool.connect();
-    try {
-      await applyMigrations(client, migrationsDirectory());
-    } finally {
-      client.release();
-    }
+    const ctx = await createMysqlTestContext();
+    pool = ctx.pool;
+    dispose = ctx.dispose;
     app = await NestFactory.create(createApplication({ pool, mail }), { logger: false });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
@@ -89,7 +47,7 @@ describe('POST /api/sessions', () => {
 
   afterAll(async () => {
     await app.close();
-    await postgres.stop();
+    await dispose();
   });
 
   it('rejects an unknown email, an unverified registration, and a wrong password alike', async () => {
@@ -146,9 +104,10 @@ describe('POST /api/sessions', () => {
     const second = await login(baseUrl, 'member@example.com');
     const ended = await send(baseUrl, 'DELETE', '/api/sessions/current', first.cookie);
     expect(ended).toEqual({ status: 200, body: { result: 'ok' } });
+    const sessionIds = [first.sessionId, second.sessionId];
     const rows = await pool.query<{ id: string; ended_at: Date | null }>(
-      'SELECT id, ended_at FROM sessions WHERE id = ANY($1::uuid[])',
-      [[first.sessionId, second.sessionId]],
+      `SELECT id, ended_at FROM sessions WHERE id IN (${sessionIds.map(() => '?').join(', ')})`,
+      sessionIds,
     );
     const byId = new Map(rows.rows.map((row) => [row.id, row.ended_at]));
     expect(byId.get(first.sessionId)).not.toBeNull();
@@ -269,7 +228,7 @@ function presentedSecret(header: string): { sessionId: string; secret: string } 
 
 async function sessionCount(pool: Pool): Promise<number> {
   const result = await pool.query<{ count: string }>(
-    'SELECT count(*)::text AS count FROM sessions',
+    'SELECT CAST(count(*) AS CHAR) AS count FROM sessions',
   );
   return Number(result.rows[0]?.count ?? 0);
 }
